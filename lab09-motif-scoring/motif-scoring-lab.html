@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motif Scoring Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600&family=Source+Sans+3:wght@400;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f7f9fc; --white:#ffffff; --ink:#1b2a3a; --muted:#5b6b7d; --line:#dde4ee; --soft:#eef3fa;
+  --blue:#1f5fbf; --blue-soft:#e6eefb; --green:#1e8a4c; --green-soft:#e5f4ea; --red:#c0392b; --red-soft:#fbe7e4; --amber:#b26b00; --amber-soft:#fbf0dc;
+  --A:#1e8a4c; --C:#1f5fbf; --G:#b26b00; --T:#c0392b;
+  --f-head:"Lexend",system-ui,sans-serif;
+  --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Roboto Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body)}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:16px;padding-block:28px 64px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:6px}
+.course{font-size:14px;color:var(--muted)}
+h1{font:600 clamp(28px,5vw,38px)/1.15 var(--f-head);margin:0;color:var(--blue)}
+.lede{margin:0;color:var(--muted);max-width:72ch;font-size:17px}
+h2{font:600 20px/1.3 var(--f-head);margin:0}
+h2 .n{color:var(--blue);margin-right:6px}
+h3{font:600 16px/1.3 var(--f-head);margin:0}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:14px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.prose{max-width:74ch} .prose p+p{margin-top:8px}
+.map-table{width:100%;border-collapse:collapse;font-size:15px}
+.map-table td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.map-table td:first-child{font-weight:600;white-space:nowrap}
+.map-table td:last-child{font-family:var(--f-mono);font-size:13.5px;color:var(--blue)}
+@media (max-width:600px){.map-table tr{display:grid;padding:6px 0;border-bottom:1px solid var(--line)}.map-table td{border:none;padding:1px 4px}}
+.formula{font:15px/1.7 var(--f-mono);background:var(--soft);border-radius:8px;padding:12px 16px;overflow-x:auto;white-space:pre}
+.formula b{color:var(--blue)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.inputs{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600;min-width:0}
+textarea,input[type=number]{font:15px/1.7 var(--f-mono);color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;letter-spacing:.06em}
+textarea{resize:vertical;text-transform:uppercase}
+#motifs{min-height:190px}
+#sIn{min-height:96px;word-break:break-all}
+.file{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed #b9c6d8;border-radius:8px;padding:8px 12px;background:var(--soft);font-size:14px}
+.file input{font:14px var(--f-body);max-width:100%}
+.loaded{font:13.5px var(--f-mono);color:var(--green);word-break:break-word}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}
+label.chk input{accent-color:var(--blue);width:16px;height:16px}
+.err{color:var(--red);font-weight:600;font-size:15px;min-height:1.4em}
+.ok{color:var(--green);font-weight:600;font-size:15px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table.g{border-collapse:collapse;font:14px var(--f-mono);width:100%;min-width:560px}
+table.g th,table.g td{text-align:center;padding:6px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.g th{font:600 12.5px var(--f-mono);color:var(--muted);background:var(--soft)}
+table.g th.row{font:700 15px var(--f-mono);width:44px}
+table.g td.hl,table.g th.hl{background:var(--blue-soft)}
+table.g td.pick{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}
+table.g th.colh{cursor:pointer}
+table.g th.colh:hover{color:var(--blue)}
+table.hits{border-collapse:collapse;width:100%;font-size:14.5px}
+table.hits th,table.hits td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.hits th{font-size:13px;font-weight:600;color:var(--muted);background:var(--soft);position:sticky;top:0}
+table.hits td.m{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+table.hits tr.click{cursor:pointer} table.hits tr.click:hover td{background:var(--blue-soft)}
+.seqs{font:16px/1.85 var(--f-mono);letter-spacing:.1em;overflow-x:auto;max-height:320px;overflow-y:auto}
+.seqs .num{color:var(--muted);font-size:13px;letter-spacing:0;margin-right:10px;display:inline-block;min-width:2.2em}
+.L-A{color:var(--A);font-weight:600} .L-C{color:var(--C);font-weight:600} .L-G{color:var(--G);font-weight:600} .L-T{color:var(--T);font-weight:600}
+.colhl{background:var(--blue-soft);border-radius:2px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 15px var(--f-body);border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--white);color:var(--ink)}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.primary:hover{background:#184c99;color:#fff}
+button.sm{font-size:13.5px;padding:6px 12px}
+button.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,th:focus-visible,tr:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.Sline{font:20px/1.8 var(--f-mono);letter-spacing:.14em;background:var(--soft);border-radius:8px;padding:10px 14px;overflow-x:auto;white-space:nowrap}
+.Sline .w{background:var(--blue);color:#fff;border-radius:2px}
+.Sline .idx{display:block;font-size:11px;letter-spacing:.14em;color:var(--muted);line-height:1.2}
+.Sline .dim{color:#9aa9bb}
+.sum{font:14px/1.8 var(--f-mono);background:var(--soft);border-radius:8px;padding:12px 14px;white-space:pre-wrap;word-break:break-word}
+.sum .neg{color:var(--blue)} .sum .pos{color:var(--green)} .sum .imp{color:var(--red);font-weight:700}
+.big{font:600 28px var(--f-head)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stats div{background:var(--soft);border-radius:8px;padding:10px 12px}
+.stats b{display:block;font:600 19px var(--f-head);font-variant-numeric:tabular-nums;word-break:break-word}
+.stats span{font-size:13px;color:var(--muted)}
+.answer{border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.answer.yes{background:var(--green-soft);border:1px solid #bfe2cc}
+.answer.no{background:var(--blue-soft);border:1px solid #c6d6f2}
+.answer b.t{font:600 22px/1.25 var(--f-head);word-break:break-word}
+.answer.yes b.t{color:var(--green)} .answer.no b.t{color:var(--blue)}
+canvas{display:block;width:100%}
+#overview{cursor:crosshair}
+#detail{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.allw{display:flex;flex-direction:column;gap:8px}
+.wrow{border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:baseline;cursor:pointer}
+.wrow:hover{border-color:var(--blue)}
+.wrow.cur{border-color:var(--blue);background:var(--blue-soft)}
+.wrow.best{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
+.wrow .nm{font:600 15px var(--f-head);color:var(--blue);white-space:nowrap}
+.wrow .seq{font:15px var(--f-mono);letter-spacing:.08em;word-break:break-all}
+.wrow .sc{font:600 18px var(--f-head);text-align:right;font-variant-numeric:tabular-nums}
+.wrow .ex{grid-column:1 / -1;font:13px/1.6 var(--f-mono);color:var(--muted);word-break:break-word}
+.wrow .ex .imp{color:var(--red);font-weight:600}
+@media (max-width:560px){.wrow{grid-template-columns:1fr auto}.wrow .seq{grid-column:1 / -1;order:3}}
+code{font:13.5px var(--f-mono);background:var(--soft);padding:1px 5px;border-radius:4px}
+footer{font-size:13.5px;color:var(--muted)}
+</style></head><body>
+
+<div class="wrap">
+  <header>
+    <div class="course">Bioinformatics · FILS, POLITEHNICA Bucharest · Lab 09</div>
+    <h1>Motif Scoring Lab</h1>
+    <p class="lede">A scanner built on a position weight matrix. Give it a set of known motif examples (typed or as a FASTA file) and a sequence or a whole genome. It builds the count, frequency and log-likelihood matrices, scores every sliding window up to the last letter, and draws all the scores as one line along the sequence.</p>
+  </header>
+
+  <section class="card" aria-labelledby="idea-h">
+    <h2 id="idea-h"><span class="n">0.</span>The idea</h2>
+    <div class="prose">
+      <p>A motif is a short DNA "word" with a job, for example the place where a protein binds to switch a gene on. Its copies are never exactly the same, so I can't search for one exact word. Instead, the known copies are summarised position by position into a table of scores. Any new piece of DNA of the same length can then be scored with it, and sliding that over a whole genome shows where the motif probably sits.</p>
+    </div>
+    <table class="map-table">
+      <tr><td>Set of examples</td><td>Known copies of the motif, all the same length (FASTA file or typed)</td><td>list of strings</td></tr>
+      <tr><td>Count matrix</td><td>How many times each letter appears at each position</td><td>4 × length table</td></tr>
+      <tr><td>Relative frequencies</td><td>The same, as a probability</td><td>count / N</td></tr>
+      <tr><td>Log-likelihood matrix</td><td>"More or less often than chance?" as a score</td><td>ln(p / background)</td></tr>
+      <tr><td>Scanning a genome</td><td>Slide a window over every position, add up the scores</td><td>one score per position → one line</td></tr>
+    </table>
+  </section>
+
+  <section class="card" aria-labelledby="in-h">
+    <h2 id="in-h"><span class="n">1.</span>Input</h2>
+    <div class="inputs">
+      <div class="col">
+        <h3>Set of examples (the motif)</h3>
+        <div class="file"><label for="motifFile">FASTA file:</label><input type="file" id="motifFile" accept=".fasta,.fa,.fna,.fas,.txt,.gz"></div>
+        <label class="f" for="motifs">or type them, one per line, all the same length
+          <textarea id="motifs" spellcheck="false"></textarea>
+        </label>
+        <div class="loaded" id="motifLoaded"></div>
+      </div>
+      <div class="col">
+        <h3>Sequence or genome to scan</h3>
+        <div class="file"><label for="genomeFile">FASTA file (.fasta, .fna, .gz):</label><input type="file" id="genomeFile" accept=".fasta,.fa,.fna,.fas,.txt,.gz"></div>
+        <div class="btns"><button class="sm" id="exGenome">Use example genome (plasmid pPCP1, 9,609 bp)</button></div>
+        <label class="f" for="sIn">or type / paste a sequence S
+          <textarea id="sIn" spellcheck="false"></textarea>
+        </label>
+        <div class="loaded" id="genomeLoaded"></div>
+      </div>
+    </div>
+    <div class="opts">
+      <label class="f" for="bg">Background probability<input type="number" id="bg" value="0.25" step="0.01" min="0.01" max="1"></label>
+      <label class="f" for="imp">Value for "–" (never seen)<input type="number" id="imp" value="-20" step="1"></label>
+      <label class="f" for="thr">Hit threshold (score above)<input type="number" id="thr" value="0" step="0.5"></label>
+    </div>
+    <div class="btns">
+      <span class="small muted" style="font-weight:600">Numbers:</span>
+      <button class="sm on" data-mode="board">2 decimals (like in class)</button>
+      <button class="sm" data-mode="exact">Exact</button>
+      <button class="sm" data-mode="pseudo">Pseudocount +1</button>
+      <label class="chk" style="margin-left:8px"><input type="checkbox" id="both"> Also scan the other strand</label>
+    </div>
+    <div class="btns">
+      <button class="primary" id="calc">Calculate</button>
+      <button class="sm" id="example">Load the class example</button>
+      <button class="sm" id="clear">Clear</button>
+    </div>
+    <div id="msg" class="err" aria-live="polite"></div>
+    <p class="small muted" id="modeNote"></p>
+  </section>
+
+  <div id="results" style="display:flex;flex-direction:column;gap:18px">
+    <section class="card" aria-labelledby="s2-h">
+      <h2 id="s2-h"><span class="n">2.</span>The set of examples</h2>
+      <p class="muted small">Click a column number in the tables below to highlight that column here.</p>
+      <div class="seqs" id="seqs"></div>
+    </section>
+
+    <section class="card" aria-labelledby="s3-h">
+      <h2 id="s3-h"><span class="n">3.</span>Count matrix</h2>
+      <p class="muted small" id="countLead"></p>
+      <div class="tablewrap"><table class="g" id="tCount"></table></div>
+      <p class="small" id="colNote"></p>
+    </section>
+
+    <section class="card" aria-labelledby="s4-h">
+      <h2 id="s4-h"><span class="n">4.</span>Relative frequencies</h2>
+      <div class="formula" id="freqFormula"></div>
+      <div class="tablewrap"><table class="g" id="tFreq"></table></div>
+    </section>
+
+    <section class="card" aria-labelledby="s5-h">
+      <h2 id="s5-h"><span class="n">5.</span>Log-likelihood matrix (LLM)</h2>
+      <div class="formula" id="llmFormula"></div>
+      <div class="tablewrap"><table class="g" id="tLLM"></table></div>
+      <div class="legend"><span><span class="sw" style="background:#cfe9d9"></span>positive (more than chance)</span><span><span class="sw" style="background:#dbe6f7"></span>negative (less than chance)</span><span><span class="sw" style="background:var(--red-soft)"></span><span id="impLegend"></span></span></div>
+    </section>
+
+    <section class="card" aria-labelledby="s6-h">
+      <h2 id="s6-h"><span class="n">6.</span>One window, step by step</h2>
+      <p class="muted small" id="scanLead"></p>
+      <div class="Sline" id="Sline"></div>
+      <input type="range" id="pos" min="0" max="0" value="0" aria-label="Window position">
+      <div class="btns">
+        <button class="primary" id="play">▶ Play</button>
+        <button class="sm" id="prev">← Previous</button><button class="sm" id="next">Next →</button>
+        <button class="sm" id="first">First</button><button class="sm" id="last">Last</button>
+        <button class="sm" id="best">Best window</button>
+        <span id="strandBox" class="btns"><span class="small muted" style="font-weight:600">Strand:</span><button class="sm on" data-strand="+">+ (as given)</button><button class="sm" data-strand="-">− (other strand)</button></span>
+      </div>
+      <div class="sum" id="sum" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="s7-h">
+      <div class="btns" style="justify-content:space-between">
+        <h2 id="s7-h"><span class="n">7.</span>Scan of the whole sequence</h2>
+        <div class="btns"><button class="sm" id="copyHits">Copy top hits</button><button class="sm" id="copyAll">Copy all scores</button></div>
+      </div>
+      <div class="stats" id="scanStats"></div>
+      <div>
+        <h3>Whole sequence</h3>
+        <p class="muted small">Each score is one point of the line, at the position where its window starts. Peaks above the green line are possible motif sites. Drag across this chart to zoom into a region.</p>
+      </div>
+      <canvas id="overview" aria-label="Scores along the whole sequence"></canvas>
+      <div class="btns" style="justify-content:space-between">
+        <h3 id="detailTitle">Zoomed region</h3>
+        <div class="btns"><button class="sm" id="zoomBest">Zoom to best hit</button><button class="sm" id="zoomAll">Show everything</button></div>
+      </div>
+      <canvas id="detail" aria-label="Scores in the zoomed region"></canvas>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--blue)"></span>+ strand score</span>
+        <span id="lgRc"><span class="sw" style="background:var(--amber)"></span>− strand score</span>
+        <span><span class="sw" style="background:var(--green)"></span>threshold / hits</span>
+        <span>Click the zoomed chart to open that window in step 6.</span>
+      </div>
+      <h3>Top hits</h3>
+      <div class="tablewrap" style="max-height:360px;overflow-y:auto"><table class="hits" id="hitTable"></table></div>
+    </section>
+
+    <section class="card" aria-labelledby="s8-h">
+      <div class="btns" style="justify-content:space-between">
+        <h2 id="s8-h"><span class="n">8.</span>All windows, step by step</h2>
+        <button class="sm" id="copySums">Copy all sums</button>
+      </div>
+      <p class="muted small" id="allLead"></p>
+      <div class="allw" id="allW"></div>
+    </section>
+
+    <div class="answer" id="answer"></div>
+  </div>
+
+  <footer>Example genome: NCBI RefSeq NC_005816.1 (<i>Yersinia pestis</i> plasmid pPCP1). Everything is computed in your browser; files never leave your computer.</footer>
+</div>
+
+<script>
+const EX_M="ATTCCGAAGTG\nTACGCAATCGA\nCGTGCTTACAG\nGTAATCTGAGC\nTGATCAGGCTA\nGACCTAAGGAT\nTCGATATGCCG",EX_S="AGTCAATGGCTAAGCTAAGCCATTA";
+const EX_G={name:"NC_005816.1 Yersinia pestis biovar Microtus str. 91001 plasmid pPCP1, complete sequence",seq:"TGTAACGAACGGTGCAATAGTGATCCACACCCAACGCCTGAAATCAGATCCAGGGGGTAATCTGCTCTCCTGATTCAGGAGAGTTTATGGTCACTTTTGAGACAGTTATGGAAATTAAAATCCTGCACAAGCAGGGAATGAGTAGCCGGGCGATTGCCAGAGAACTGGGGATCTCCCGCAATACCGTTAAACGTTATTTGCAGGCAAAATCTGAGCCGCCAAAATATACGCCGCGACCTGCTGTTGCTTCACTCCTGGATGAATACCGGGATTATATTCGTCAACGCATCGCCGATGCTCATCCTTACAAAATCCCGGCAACGGTAATCGCTCGCGAGATCAGAGACCAGGGATATCGTGGCGGAATGACCATTCTCAGGGCATTCATTCGTTCTCTCTCGGTTCCTCAGGAGCAGGAGCCTGCCGTTCGGTTCGAAACTGAACCCGGACGACAGATGCAGGTTGACTGGGGCACTATGCGTAATGGTCGCTCACCGCTTCACGTGTTCGTTGCTGTTCTCGGATACAGCCGAATGCTGTACATCGAATTCACTGACAATATGCGTTATGACACGCTGGAGACCTGCCATCGTAATGCGTTCCGCTTCTTTGGTGGTGTGCCGCGCGAAGTGTTGTATGACAATATGAAAACTGTGGTTCTGCAACGTGACGCATATCAGACCGGTCAGCACCGGTTCCATCCTTCGCTGTGGCAGTTCGGCAAGGAGATGGGCTTCTCTCCCCGACTGTGTCGCCCCTTCAGGGCACAGACTAAAGGTAAGGTGGAACGGATGGTGCAGTACACCCGTAACAGTTTTTACATCCCACTAATGACTCGCCTGCGCCCGATGGGGATCACTGTCGATGTTGAAACAGCCAACCGCCACGGTCTGCGCTGGCTGCACGATGTCGCTAACCAACGAAAGCATGAAACAATCCAGGCCCGTCCCTGCGATCGCTGGCTCGAAGAGCAGCAGTCCATGCTGGCACTGCCTCCGGAGAAAAAAGAGTATGACGTGCATCTTGATGAAAATCTGGTGAACTTCGACAAACACCCCCTGCATCATCCACTCTCCATCTACGACTCATTCTGCAGAGGAGTGGCGTGATGATGGAACTGCAACATCAACGACTGATGGCGCTCGCCGGGCAGTTGCAACTGGAAAGCCTTATAAGCGCAGCGCCTGCGCTGTCACAACAGGCAGTAGACCAGGAATGGAGTTATATGGACTTCCTGGAGCATCTGCTTCATGAAGAAAAACTGGCACGTCATCAACGTAAACAGGCGATGTATACCCGAATGGCAGCCTTCCCGGCGGTGAAAACGTTCGAAGAGTATGACTTCACATTCGCCACCGGAGCACCGCAGAAGCAACTCCAGTCGTTACGCTCACTCAGCTTCATAGAACGTAATGAAAATATCGTATTACTGGGGCCATCAGGTGTGGGGAAAACCCATCTGGCAATAGCGATGGGCTATGAAGCAGTCCGTGCAGGTATCAAAGTTCGCTTCACAACAGCAGCAGATCTGTTACTTCAGTTATCTACGGCACAACGTCAGGGCCGTTATAAAACGACGCTTCAGCGTGGAGTAATGGCCCCCCGCCTGCTCATCATTGATGAAATAGGCTATCTGCCGTTCAGTCAGGAAGAAGCAAAGCTGTTCTTCCAGGTCATCGCTAAACGTTACGAAAAGAGCGCAATGATCCTGACATCCAATCTGCCGTTCGGGCAGTGGGATCAAACGTTCGCCGGTGATGCAGCACTGACCTCAGCGATGCTGGACCGTATCTTACACCACTCACATGTCGTTCAAATCAAAGGAGAAAGCTATCGACTCAGACAGAAACGAAAGGCCGGGGTTATAGCAGAAGCTAATCCTGAGTAAAACGGTGGATCAATATTGGGCCGTTGGTGGAGATATAAGTGGATCACTTTTCATCCGTCGTTGACACCCTGATGAATTCACGTGTTCACGCCTGAATAACAAGAATGCCGGAGATACGCAGTCATATTTTTTACACAATTCTCTAATCCCGACAAGGTCGTAGGTCGTTATAGGAAAATTCTTAGCACCATTCCGGAACAATCAGAACAGCAGGCCATGAACGACTGACAACATTACGAATATAAAAAACGCACCCGGGCCAGACATTCCCCCTACTGATTAAACCAGCCGGACTTGTCCACGGAACGGTCTTTTTAAACCGACACACAGTCTGAGTACAGATACATGTCACGATGATGCAGGATTAGCGGAAGAGTGTGAGCACGTTTCCGGGAACTGTGGTGAACCATAGCTCAATATTCGAGTGAGGGCATACCGGAAACGCGCTCAGATTCGTTGTAACGCGATTTTCCGTACCGGGCAATTTTTTCAGTTGTTTTTTCGTTTCATGTCGTCAGAAACGTTCTGAGCGCGTTTCCGGCATCTGATGCTACGCAAACCATCCCCATGGTCAGTTGACAGCCGGAAACACGCGGGTGTCGTTTTAGCGTATCGACGGGACGGCGTCGAGAAGCACAAAAAACAGATGTTGTACTCAGTCAGTTGTTTTACAGACAGCACTGCGGCAGATTGAAAAAGTACCGTACTTTCAGGAATGTCCAGAAACCATGTGTCAGACTTCGTTCTCCCCCTTCCGGGTGAATTTTTTTGTCATCCGTTCAGGAATCTCTTTATAACGATTACTCCATTTCAGGATTTTTTATGTGGCGTTTACTACAGGCAGGATATTCAAAGGCAAAAAAATCCCCCGGAACAGGCGGAACCCGGACAGGGGGAGAACGAATCGCTAAATAATTTTCGTAGTTGTATTTCCCATCGTTGCTACTGCAACGGGATGAATTTGCCGCAGTTTATCCTGTAAAACAATCCTGATTTACTCACACTCCACATATCACTGACGGAGCACAACGGAATAGTGAACAAACAACAACAAACTGCGCTGAATATGGCGCGATTTATCAGAAGCCAGAGCCTGATACTGCTTGAAAAACTGGATGCTCTGGATGCCGACGAGCAGGCGGCCATGTGTGAACGACTGCACGAACTCGCGGAAGAACTCCAGAACAGCATCCAGGCTCGCTTTGAAGCCGAAAGTGAAACAGGAACATAACGAAGCTCCCGGAGACGGTCACAGCTTGTCTGTGAACGGATGCCGGGAGCAGACAAGCCCGTCAGGGCGCGTCAGCGGGTTTTAGCGGGTGTCGGGGCGCAGCCATGACCCAGTCACGTAGCGATAGCGGAGTGTATACTGGCTTAGTCATGCGGCATCAGTGCGGATTGTATGAAAAGTGCACCATGTACGGTGTGAAATGCCGCACAGATGCGTAAGGAGAACATGCAGATGCCGATGCTCTTCCGCTTCCTCGCTCACTGACTCGCTGCGCTCGGTCGTTCGGCTGCGGCGAGCGGTGTCTGCTCACTCAAAAGCGGTGATACTGTTATCCACACAATCAGGGGATAACGCCGGAAAGAACATGTGAGCAAAAAACGAAGACCCCAGAAAAGGCCGCGCCGGAGGCGCTTTTTCCATAGGCTCCGCCCCCCTGACGAGCATCACAAAAATCGACGCTCAAGTCAGAGGTGGCGAAACCCGACAGGACTTAAAGATACCAGGCGTTTCCCCCCGGAAGCTCCCTCGTGCGCTCTCCTGTTCCGACCCTGCCGCTTACCGGATACCTCTCCGCCTTTCTCCCTTCGGGAAGCGTGGCGCTTTCTCATAGCTCACGCTGTTGGTATCTCAGTTCGGTGTAGGTCGTTCGCTCCAAGCTGGGCTGTGTGCACGAACCCCCCGTTCAGCCCGACCACTGCGCCTTATCCGGTAACTATCGTCTTGAGTCCAACCCGGTAAGACACGACTTTACGCCACTGGCAGCAGCCATTGGTAACTGAAAAGTGGATTTAGATACGCAGAACTCTTGAAGTTGAAGCCTTATCGCGGCTACACTGAAAGGACAGCATTTGGTATCTGTGCTCCACTTAAGCCAGCTACCACAGGTTAGAAAGCCTGAGAAACTTCTAACCTTCGAAAGAACCCACGCCTGAGAACGTGGGTTTTTTCGTTTACAGGCAGCAGATTACGCGCAGAAAAAAAGGATCTCAAGAAGATCCTTTGATCTTTTCTACTGAATTGCGCTCCCGATCAGTTCAGCAGAAGATTATGATGGGGTTCTATGGGTATTGCTGCGGTAACACCCATGTTACTTGAGGTTGTATGTAGTCTGTGTAGAATTATACACATAAGGCTTAAACTGCTCTTTTTTTTCAATATGCAATTGGAAGTTCATTGACTACATAAATAGATTATTCCAAATAATTTATTTATGTAAGAACAGGATGGGAGGGGGAATGATCTCAAAGTTATTTTGCTTGGCTCTCATATTTTTATCATCAAGTGGCCTTGCAGAAAAAAACACATATACAGCAAAAGACATCTTGCAAAACCTAGAATTAAATACCTTTGGCAATTCATTGTCTCATGGCATCTATGGGAAACAGACAACCTTCAAGCAAACCGAGTTTACAAATATTAAAAGCAACACCAAAAAACACATTGCACTTATCAATAAAGACAACTCATGGATGATATCATTAAAAATACTAGGAATTAAGAGAGATGAGTATACTGTCTGTTTTGAAGATTTCTCTCTAATAAGACCGCCAACATATGTAGCCATACATCCTCTACTTATAAAAAAAGTAAAATCTGGAAACTTTATAGTAGTGAAAGAAATAAAGAAATCTATCCCTGGTTGCACTGTATATTATCATTAATAGCAAGCCCCTCATTATTATGAGGGGCTCATGGTTATTTTAACAATCCACTATCGATATCTTTTTGCACCAGAGCGCCCTCTCGTTTACGTCTGTCAGACATTCCATCAACAATATTATTAAAAGCATTTACAAGGCCATTCCAGTCTTTTGCGATAACTTTATTCCATACTGTGGGAGCAGTTCTGGATAACTTAAACCCTTTTTGATATCCAATAGACACCAGTGCTGTACGGGTTCTCAACGGTAAATCGCTGAACCGAAGACCGATATTAGCGTCATTGAAAAGACCTTCAATCTTATGTGAGAATTTATCAATATAAATATTAGATAAGAGATGAGCTTCATTATCAGAAAGCGTCAGAGGTGCTGTTCTCACTTTATCATAAGCCTCCTTCCCTCGAAGCATATAATACCCATCAAGTCTATCTGCAATATACTGAGGGACACCGTCATTCAATAAATCCTGTTTGCTTCGCTGACCAAGGTCAACCCCGGAACCGAATGTAACACCGGTACTGTTAAAATAATCGCTACTAGGATTAGACGGAAAATGACTTGTCGGATTAAACCCTTCAAAACCATTACTGGAGAAAATATCGTGGTCAACAATATTTACCGAACGACGTAAAAATTCCTTCAGTTGACTAATATTGTCAAAGTTAATGACAGTGTTGTCCGCTAGGACGATGCGATTTCGGTTATTATTCAGAATGTCTTCGTTCTCTTTCTTATCGAGATGTTCAATAGATTCGGCAATCGTTCCCTCAAGAACCATGACACGGTAGACTTTCACACCGTCTTTTTCCTGACCTGTTTCAACAGTTATTTTCTGTTCGTAAGACACGGTCCCTTCAGTTTTTGAAATTTTACTTTCCTGGCGGATCTTATTTGAATATTCACTGTCTTTCTCCATCTCCGTATCAATCGGAAACCCCATAATGTACATCAGTTTAAAATTACTCCGGCCAGGCAGATCCACATAATGTGGTAATGCAATTGTAATCGAATTAGCTTCAAAATTTGGTCTGTAACTGCTTAATGTACTTCCGGAAAAGAGAAAAGCCGGAACACCACCTGAACCATTCACTACCATTGTATCTGACATAAAAATTCCTCTTTAACACATAAAAAAAACAATAAGTTAAAAAAATACTGTACATAAAAGCACTGTTTTTATGTACAGTAATAAAATTACGCCGCTTTATTTTCTCTGTCAATAATATGAAATTTCATTTTTGTGATCTGAATCACTCTTATAAAAATCAGGAAGGGAAGATTCGCAGCAGAAAAACAGCACCGGGTAACATCAGAAAAAAACAGAAAGGAGATAACGTGAGCAAAACAAAATCTGGTCGCCACCGACTGAGCAAAACAGACAAACGCCTGCTGGCTGCACTTGTCGTTGCCGGATACGAAGAACGGACAGCCCGTGACCTCATCCAGAAACACGTTTACACACTGACACAGGCCGACCTGCGCCATCTGGTCAGTGAAATCAGTAACGGTGTGGGACAGTCACAGGCCTACGATGCGATTTACCAGGCGAGACGCATTCGTCTCGCCCGTAAATACCTGAGCGGAAAAAAACCGGAAGGGGTGGAACCCCGGGAAGGGCAGGAACGGGAAGATTTACCATAACTCCCGTTATCAGTACCATCGGCTCAACGCTCGTTGTCGGATCTGAAAAATTCGCTCAAAAGATCATATTTCCCTGGATATTTTCCACCGTTTCTTATGTGAGAAAAGTCACATAATTCTGTCAGACGACGAGAAAACGGATATCGATTATTGTTTAATATTTTTACATTATTAAAAATGAAATTAGATAATCAGATACAAATAATATGTTTTCGTTCATGCAGAGAGATTAAGGGTGTCTAATGAAGAAAAGTTCTATTGTGGCAACCATTATAACTATTCTGTCCGGGAGTGCTAATGCAGCATCATCTCAGTTAATACCAAATATATCCCCTGACAGCTTTACAGTTGCAGCCTCCACCGGGATGCTGAGTGGAAAGTCTCATGAAATGCTTTATGACGCAGAAACAGGAAGAAAGATCAGCCAGTTAGACTGGAAGATCAAAAATGTCGCTATCCTGAAAGGTGATATATCCTGGGATCCATACTCATTTCTGACCCTGAATGCCAGGGGGTGGACGTCTCTGGCTTCCGGGTCAGGTAATATGGATGACTACGACTGGATGAATGAAAATCAATCTGAGTGGACAGATCACTCATCTCATCCTGCTACAAATGTTAATCATGCCAATGAATATGACCTCAATGTGAAAGGCTGGTTACTCCAGGATGAGAATTATAAAGCAGGTATAACAGCAGGATATCAGGAAACACGTTTCAGTTGGACAGCTACAGGTGGTTCATATAGTTATAATAATGGAGCTTATACCGGAAACTTCCCGAAAGGAGTGCGGGTAATAGGTTATAACCAGCGCTTTTCTATGCCATATATTGGACTTGCAGGCCAGTATCGCATTAATGATTTTGAGTTAAATGCATTATTTAAATTCAGCGACTGGGTTCGGGCACATGATAATGATGAGCACTATATGAGAGATCTTACTTTCCGTGAGAAGACATCCGGCTCACGTTATTATGGTACCGTAATTAACGCTGGATATTATGTCACACCTAATGCCAAAGTCTTTGCGGAATTTACATACAGTAAATATGATGAGGGCAAAGGAGGTACTCAGATCATTGATAAGAATAGTGGAGATTCTGTCTCTATTGGCGGAGATGCTGCCGGTATTTCCAATAAAAATTATACTGTGACGGCGGGTCTGCAATATCGCTTCTGAAAAATACAGATCATATCTCTCTTTTCATCCTCCCCTAGCGGGGAGGATGTCTGTGGAAAGGAGGTTGGTGTTTGACCAACCTTCAGATGTGTGAAAAATCACCTTTTTCACCATAATGACGGGGCGCTCATTCTGTTGTTTTGCCTTGACATTCTCCACGTCTTTCAGGGCATGGAGAAGGTCAAATTAGACATGGAACGCTACTCTCCTTCCTGTAGGAAGCTCAACATCCAAGCTTAATTTGCCTCCCATTGCTTCAACGTAACGCTTTAACGTCGCCAGCTTTAAATCATTTCCGCGCTGCTCCAGCTTTGTTACTGCTGGCTGGCTTATACCCATCGCCTCAGCAACTTGTTTTTGTGATAACTGGAGTTCTTCACGCATCATCTGCAAGCCGACCTCAAGAATCATCTCATCTGCCATTTCTTTAATTCGTGTCTGGCTTTCAGGTGAACGACTGGCAATCACCTCATCTAATGTTCTCATTACTTGCTCTCCAGTGTGTTCAGATGTGCTGTAAATTCATCCTCAGCTATACGCACCAGTTTTTCATAAAACCGCTTATCATTACTTTTATCTCCTGCACAAAGAACGATAGCCCGACGAATCGGATCGAACGCATAAAAGGCTCTTATCGGACGGCCAGAAAACTGAACGCGAAGCTCTTTCATATTTTTGTACCGAGAACCTTTCACGGTATCGGCATATGGCCTGGGTAACTCAGGTCCGTAAACCTGTAGCTTTTTCAAATCAGCCAAAACCTTTTCCTGAAGAGCGTCTTCTTGCTCATTTAGCCAGTCGTCAAATCGCTGGCTAAAAAGTACCATCCACATGCTCAACCCTATAACCTGTAGCTTACCCCACTAACAATATAACCTACGAGTTATATTTTCAAGAAAAGCTGGCTATTTAACATAACGGCAATTTGTACGCACCACTGAAATGCGTTCAGCGCGATCACGGCAACAGACAGGCAAAAATAGCAACAAACCTCCCGAAAAACCGCCGCGATCGCGCCTGATAAATTTTAACCTTATGCATATCTATGCAGCCAGGCGAATCACGAACGAATTGCCTGCCTGATGTAACTGAAACGGGTGTTTTTTCCTGATTTGGTGGGCGTGGAAGACGGAACATGAACGGGAAAACAGAATTCATGCCAGATGAGCGCGATCTGGCAATTAAGGCAAAACACAGCAACAAAGACACGCCAGAATCGCGCCCGGATATGTTTTAACGCGATTTTCAGACTCAGACAAATTCAGCAGAATGCTACTCCATTCACCGGGCTGATGGTGAATACATGCGTATCCAGGATGAGTACATTTCTGGCTCTGCCACAGCTCTGTCTGTTGGCAGCTTTCGCCTGTCCGGAAACCTGCTTAAAACGCTCCCGAAAGGCCTCTGAACCAGAAAGCAACAAAACACAGGCCATTAAGTAAATCGCGTTAAAACACGTCTGATGGATTGCTGCAAAAAAAAGTCCCTAATGGAGCAGGGACTGTTAAACCCAGTGAATAGCGTCTAAATTAAAGTAAGAATACGACCAGGTACTCTTCAGAAAAGAGATTAATCCACCGCACAGAATAATCAACAGTAAAAACAAACAACCCTGATTTTTTATTTTTCTTTTTTTCGATAAAAACAAAATTAAAGAAATAATTAATCAGAACATTCCTTAACTTCAGGGCATTGCCTGTGTTCCATTTTGTGATTAGTCTGAAACTTCCGAAGGTGGATAACACCCGGTATTTTTTTGCTCACATAAAGCCCCTCCTTCAGGCAGAGGGGCTTTTTCTTTGCCACCACATAAAAAAGGCCCTCACAGGAGGTGTTCTGTGAGGGCGTATGATAAGGACTGAATCGATGGTTAATATGTCTAGTCCTGACTTTTGCATCTCCGAATATAAAACCCTGTTTAACGGCATGCAAAACCAAAAAATAAAAATGTGACATCGCAATGCCAGATAATATTGACGCATGAGGGAATGCGTACCCCGACCCCTG",records:1};
+const B="ACGT",CODE={A:0,C:1,G:2,T:3},LIST_MAX=300,BIG=2000;
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const trunc2=x=>Math.trunc(x*100)/100;
+const fmtN=n=>n.toLocaleString("en-US");
+const RC={A:"T",T:"A",C:"G",G:"C"};
+const revcomp=s=>{let o="";for(let i=s.length-1;i>=0;i--)o+=RC[s[i]]||"N";return o;};
+let SEQS=[],L=0,N=0,BG=0.25,IMP=-20,THR=0,COUNT={},mode="board",pos=0,strand="+",colSel=null;
+let genome=null,S="",codes=null,fwd=null,rev=null,nW=0,hits=[],nHits=0,best=null,view=[0,0],drag=null,timer=null,lastMs=0;
+
+function parseFasta(text){const recs=[];let cur=null;
+  for(const raw of text.split(/\r?\n/)){const l=raw.trim();if(!l)continue;if(l[0]===">"){cur={name:l.slice(1),seq:[]};recs.push(cur);}else{if(!cur){cur={name:"",seq:[]};recs.push(cur);}cur.seq.push(l.toUpperCase().replace(/[^A-Z]/g,""));}}
+  return recs.map(r=>({name:r.name,seq:r.seq.join("")})).filter(r=>r.seq.length);}
+async function readFile(f){const h=new Uint8Array(await f.slice(0,2).arrayBuffer());
+  if(h[0]===0x1f&&h[1]===0x8b){if(typeof DecompressionStream==="undefined")throw new Error("This browser can't unzip .gz files. Unzip it first.");return await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text();}
+  return await f.text();}
+
+function freq(b,j){const c=COUNT[b][j];if(mode==="board")return Math.round(c*trunc2(1/N)*100)/100;if(mode==="pseudo")return (c+1)/(N+4);return c/N;}
+function llm(b,j){const p=freq(b,j);if(p===0)return null;const v=Math.log(p/BG);return mode==="board"?trunc2(v):v;}
+const val=v=>v===null?IMP:v;
+const fmt=v=>v===null?"–":(mode==="board"?v.toFixed(2):v.toFixed(3));
+const fmtImp=()=>IMP<0?`(${IMP})`:String(IMP);
+const sub=n=>String(n).split("").map(d=>"₀₁₂₃₄₅₆₇₈₉"[+d]).join("");
+const windowSeq=(i,st)=>st==="+"?S.substr(i,L):revcomp(S.substr(i,L));
+
+function readInputs(){
+  const seqs=$("motifs").value.toUpperCase().split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith(">")).map(l=>l.replace(/[^A-Z]/g,"")).filter(Boolean);
+  if(seqs.length<2)return "Give at least 2 example sequences (a FASTA file or one per line).";
+  const bad=seqs.findIndex(x=>/[^ACGT]/.test(x));if(bad>=0)return `Example ${bad+1} has letters other than A, C, G, T.`;
+  const len=seqs[0].length,diff=seqs.findIndex(x=>x.length!==len);
+  if(diff>=0)return `All examples must have the same length. Example 1 has ${len} letters, example ${diff+1} has ${seqs[diff].length}.`;
+  const bg=parseFloat($("bg").value),imp=parseFloat($("imp").value),thr=parseFloat($("thr").value);
+  if(!(bg>0&&bg<=1))return "The background probability must be between 0 and 1 (0.25 for 4 equal letters).";
+  if(!isFinite(imp))return "The value for “–” must be a number.";
+  if(!isFinite(thr))return "The threshold must be a number.";
+  let s;
+  if(genome){s=genome.seq;}else{const raw=$("sIn").value;s=(raw.includes(">")?parseFasta(raw).map(r=>r.seq).join("N".repeat(len)):raw.toUpperCase().replace(/[^A-Z]/g,""));}
+  if(!s)return "Give a sequence to scan: type it, or load a genome FASTA file.";
+  if(s.length<len)return `The sequence has ${s.length} letters, but the motif has ${len}. It must be at least as long as the motif.`;
+  SEQS=seqs;L=len;N=seqs.length;BG=bg;IMP=imp;THR=thr;S=s;
+  COUNT={};for(const b of B)COUNT[b]=Array.from({length:L},(_,j)=>SEQS.filter(x=>x[j]===b).length);
+  return null;
+}
+
+function computeScan(){
+  const t0=performance.now(),n=S.length;nW=n-L+1;
+  codes=new Uint8Array(n);for(let i=0;i<n;i++){const c=CODE[S[i]];codes[i]=c===undefined?4:c;}
+  const lut=new Float64Array(L*4);for(let j=0;j<L;j++)for(let b=0;b<4;b++)lut[j*4+b]=val(llm(B[b],j));
+  fwd=new Float32Array(nW);const scanRc=$("both").checked;rev=scanRc?new Float32Array(nW):null;
+  for(let i=0;i<nW;i++){let s=0,ok=true;for(let j=0;j<L;j++){const c=codes[i+j];if(c>3){ok=false;break;}s+=lut[j*4+c];}fwd[i]=ok?s:NaN;
+    if(rev){let r=0;if(ok){for(let j=0;j<L;j++)r+=lut[j*4+(3-codes[i+L-1-j])];rev[i]=r;}else rev[i]=NaN;}}
+  const top=[];nHits=0;best=null;
+  const consider=(i,s,st)=>{if(isNaN(s))return;if(!best||s>best.s)best={i,s,st};if(s>THR){nHits++;
+      if(top.length<200||s>top[top.length-1].s){top.push({i,s,st});top.sort((a,b)=>b.s-a.s);if(top.length>200)top.pop();}}};
+  for(let i=0;i<nW;i++){consider(i,fwd[i],"+");if(rev)consider(i,rev[i],"-");}
+  hits=top;lastMs=performance.now()-t0;view=[0,nW];
+}
+
+function seqView(){const show=SEQS.slice(0,200);
+  $("seqs").innerHTML=show.map((s,k)=>`<div><span class="num">${k+1}</span>${[...s].map((c,j)=>`<span class="L-${c}${colSel===j?" colhl":""}">${c}</span>`).join("")}</div>`).join("")+(SEQS.length>200?`<div class="muted small">… and ${fmtN(SEQS.length-200)} more</div>`:"");}
+function head(){return `<tr><th></th>${Array.from({length:L},(_,j)=>`<th class="colh${colSel===j?" hl":""}" data-c="${j}" tabindex="0">${j+1}</th>`).join("")}</tr>`;}
+function counts(){
+  $("countLead").textContent=`For every position (column) count how many of the ${fmtN(N)} examples have A, C, G or T there. Each column adds up to ${fmtN(N)}.`;
+  $("tCount").innerHTML=head()+[...B].map(b=>`<tr><th class="row L-${b}">${b}</th>${COUNT[b].map((c,j)=>`<td class="${colSel===j?"hl":""}">${c}</td>`).join("")}</tr>`).join("")+
+    `<tr><th class="row" style="font-size:12px">sum</th>${Array.from({length:L},(_,j)=>`<td class="muted">${[...B].reduce((a,b)=>a+COUNT[b][j],0)}</td>`).join("")}</tr>`;
+  $("colNote").innerHTML=colSel!==null&&colSel<L?`Column ${colSel+1}: ${[...B].map(b=>`${COUNT[b][colSel]} × ${b}`).join(", ")}${N<=30?` (letters <code>${SEQS.map(s=>s[colSel]).join(" ")}</code>)`:""}.`:"";
+}
+function freqs(){const step=trunc2(1/N);
+  $("freqFormula").textContent=mode==="board"?`p = count / ${N}        (1/${N} is written as ${step.toFixed(2)}, so 2 → ${(Math.round(2*step*100)/100).toFixed(2)}, 3 → ${(Math.round(3*step*100)/100).toFixed(2)}, …)`
+    :mode==="pseudo"?`p = (count + 1) / (${N} + 4)        (add 1 to every count so no letter has probability 0)`:`p = count / ${N}`;
+  $("tFreq").innerHTML=head()+[...B].map(b=>`<tr><th class="row L-${b}">${b}</th>${Array.from({length:L},(_,j)=>`<td class="${colSel===j?"hl":""}">${mode==="board"?freq(b,j).toFixed(2):freq(b,j).toFixed(3)}</td>`).join("")}</tr>`).join("");}
+function llmTable(){const w=windowSeq(pos,strand);
+  $("llmFormula").innerHTML=`<b>LLM</b> = ln( p / ${BG} )
+
+${BG} = the chance of a letter in random DNA (the background)
+p &gt; ${BG}  →  LLM &gt; 0  →  this letter is <b>more</b> common here than by chance (good sign)
+p &lt; ${BG}  →  LLM &lt; 0  →  <b>less</b> common than by chance (bad sign)
+p = 0     →  ln(0) = −∞ →  never seen here, written "–" and counted as ${IMP}`;
+  $("impLegend").textContent=`"–" never seen, counted as ${IMP}`;
+  $("tLLM").innerHTML=head()+[...B].map(b=>`<tr><th class="row L-${b}">${b}</th>${Array.from({length:L},(_,j)=>{const v=llm(b,j),bg=v===null?css("--red-soft"):v>0?`rgba(30,138,76,${Math.min(.35,.08+v*.32)})`:`rgba(31,95,191,${Math.min(.3,.06+(-v)*.3)})`;
+    return `<td class="${w[j]===b?"pick":""}${colSel===j?" hl":""}" style="background:${bg}">${fmt(v)}</td>`;}).join("")}</tr>`).join("");
+  $("modeNote").textContent=mode==="board"?"2 decimals: frequencies are multiples of 1/N rounded to 2 decimals, and each LLM value is cut to 2 decimals, the same way as in class."
+    :mode==="exact"?"Exact: every number at full precision.":"Pseudocount: 1 is added to every count before dividing, so no letter has probability 0 and the “–” value is never needed.";}
+
+function stepView(){
+  pos=Math.max(0,Math.min(pos,nW-1));if(!rev)strand="+";
+  document.querySelectorAll("[data-strand]").forEach(b=>b.classList.toggle("on",b.dataset.strand===strand));$("strandBox").hidden=!rev;
+  const w=windowSeq(pos,strand);
+  $("scanLead").textContent=`The sequence has ${fmtN(S.length)} letters and the motif ${L}, so there are ${fmtN(S.length)} − ${L} + 1 = ${fmtN(nW)} windows. The last one ends on the last letter. Each window: look up every letter in its column of the LLM table (outlined above) and add the ${L} numbers.`;
+  $("pos").max=nW-1;$("pos").value=pos;
+  const a=Math.max(0,pos-20),b=Math.min(S.length,pos+L+20);
+  $("Sline").innerHTML=(a>0?`<span class="dim">…</span>`:"")+[...S.slice(a,b)].map((c,k)=>{const g=a+k,inW=g>=pos&&g<pos+L;return `<span style="display:inline-block;text-align:center" class="${inW?"w":""}">${g===pos||g===a?`<span class="idx">${fmtN(g+1)}</span>`:'<span class="idx">&nbsp;</span>'}${c}</span>`;}).join("")+(b<S.length?`<span class="dim">…</span>`:"");
+  const terms=[...w].map((c,j)=>({c,j,v:CODE[c]===undefined?"N":llm(c,j)}));
+  if(terms.some(t=>t.v==="N")){$("sum").innerHTML=`<b>Window ${fmtN(pos+1)} of ${fmtN(nW)}</b>: letters ${fmtN(pos+1)}–${fmtN(pos+L)} = <b>${w}</b>\n\nThis window contains a letter that is not A, C, G or T (for example N, or the gap between two FASTA records), so it is skipped.`;llmTable();return;}
+  const lines=terms.map(t=>`  position ${String(t.j+1).padStart(2)}: letter ${t.c} → LLM[${t.c}][${t.j+1}] = ${t.v===null?`<span class="imp">– (never seen) → ${IMP}</span>`:`<span class="${t.v>=0?"pos":"neg"}">${fmt(t.v)}</span>`}`).join("\n");
+  const expr=terms.map(t=>t.v===null?fmtImp():(t.v<0?`(${fmt(t.v)})`:fmt(t.v))).join(" + ");
+  const s=terms.reduce((a,t)=>a+val(t.v),0);
+  $("sum").innerHTML=`<b>Window ${fmtN(pos+1)} of ${fmtN(nW)}</b>${strand==="-"?" on the <b>− strand</b>":""}: letters ${fmtN(pos+1)}–${fmtN(pos+L)}${strand==="-"?` → reverse complement`:""} = <b>${w}</b>\n${lines}\n\nS${sub(pos+1)} = ${expr}\n   = <span class="big" style="color:${s>THR?"var(--green)":"var(--blue)"}">${s.toFixed(2)}</span>`;
+  llmTable();
+}
+
+function setup(cv,h){const dpr=window.devicePixelRatio||1,w=cv.clientWidth||800;cv.style.height=h+"px";cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);return [c,w,h];}
+function range(a,b){let lo=Infinity,hi=-Infinity;const scan=arr=>{for(let i=a;i<b;i++){const v=arr[i];if(v===v){if(v<lo)lo=v;if(v>hi)hi=v;}}};scan(fwd);if(rev)scan(rev);if(lo===Infinity){lo=-1;hi=1;}return [lo,hi];}
+function niceStep(span){const raw=span/5,m=Math.pow(10,Math.floor(Math.log10(raw||1)));return [1,2,5,10].map(k=>k*m).find(s=>s>=raw)||m;}
+function plot(cv,h,a,b,opts){
+  const [c,w]=setup(cv,h),pad=56,top=12,bot=26,pw=w-pad-10,ph=h-top-bot,n=b-a,coarse=n>pw*.5;
+  const series=[fwd].concat(rev?[rev]:[]);let buckets=null,lo,hi;
+  if(coarse){const cols=Math.floor(pw);buckets=series.map(arr=>{const mx=new Float32Array(cols).fill(NaN),mn=new Float32Array(cols).fill(NaN);
+      for(let p=0;p<cols;p++){const i0=a+Math.floor(p*n/cols),i1=Math.max(i0+1,a+Math.floor((p+1)*n/cols));let lo_=Infinity,hi_=-Infinity;for(let i=i0;i<i1;i++){const v=arr[i];if(v===v){if(v<lo_)lo_=v;if(v>hi_)hi_=v;}}if(hi_>-Infinity){mx[p]=hi_;mn[p]=lo_;}}return {mx,mn};});
+    lo=Infinity;hi=-Infinity;for(const bk of buckets)for(const v of bk.mx)if(v===v){if(v<lo)lo=v;if(v>hi)hi=v;}
+    if(lo===Infinity){lo=-1;hi=1;}const sp=hi-lo||1;lo-=sp*.6;}
+  else{[lo,hi]=range(a,b);if(opts.clip)lo=Math.max(lo,Math.min(-60,THR-40));}
+  hi=Math.max(hi,THR);lo=Math.min(lo,THR);const span=(hi-lo)||1,y0=lo-span*.04,y1=hi+span*.12;
+  const Y=v=>top+(y1-Math.min(y1,Math.max(v,y0)))/(y1-y0)*ph,X=i=>pad+(i-a)/Math.max(1,n-1)*pw;
+  c.font="11px "+css("--f-mono");c.strokeStyle=css("--line");c.fillStyle=css("--muted");c.textAlign="right";
+  const st=niceStep(y1-y0);for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st){c.beginPath();c.moveTo(pad,Y(v));c.lineTo(w-10,Y(v));c.stroke();c.fillText(+v.toFixed(2),pad-6,Y(v)+4);}
+  c.textAlign="center";const xs=niceStep(n);for(let v=Math.ceil(a/xs)*xs;v<b;v+=xs){const xx=X(v);c.fillText(fmtN(v+1),xx,h-8);c.beginPath();c.moveTo(xx,h-bot);c.lineTo(xx,h-bot+4);c.stroke();}
+  if(opts.sel){c.fillStyle="rgba(31,95,191,.10)";c.fillRect(X(opts.sel[0]),top,Math.max(2,X(opts.sel[1])-X(opts.sel[0])),ph);}
+  const colors=[css("--blue"),"rgba(178,107,0,.85)"];
+  if(coarse){
+    for(let s=buckets.length-1;s>=0;s--){const bk=buckets[s];c.strokeStyle=colors[s];c.lineWidth=1.3;c.beginPath();let on=false;for(let p=0;p<bk.mx.length;p++){const v=bk.mx[p];if(v!==v){on=false;continue;}const xx=pad+p+.5;on?c.lineTo(xx,Y(v)):c.moveTo(xx,Y(v));on=true;}c.stroke();}
+  }else{
+    for(let s=series.length-1;s>=0;s--){const arr=series[s];c.strokeStyle=colors[s];c.lineWidth=1.6;c.beginPath();let on=false;for(let i=a;i<b;i++){const v=arr[i];if(v!==v){on=false;continue;}on?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v));on=true;}c.stroke();
+      if(n<=400)for(let i=a;i<b;i++){const v=arr[i];if(v===v&&v>THR){c.fillStyle=css("--green");c.beginPath();c.arc(X(i),Y(v),3.5,0,7);c.fill();}}}
+  }
+  c.setLineDash([6,4]);c.strokeStyle=css("--green");c.lineWidth=1.5;c.beginPath();c.moveTo(pad,Y(THR));c.lineTo(w-10,Y(THR));c.stroke();c.setLineDash([]);
+  c.fillStyle=css("--green");c.textAlign="right";c.font="600 11px "+css("--f-body");c.fillText(`threshold ${THR}`,w-12,Y(THR)-4);
+  if(opts.cursor!==undefined&&opts.cursor>=a&&opts.cursor<b){c.strokeStyle=css("--ink");c.lineWidth=1.5;c.beginPath();c.moveTo(X(opts.cursor),top);c.lineTo(X(opts.cursor),top+ph);c.stroke();}
+  if(best&&best.i>=a&&best.i<b){const v=(best.st==="+"?fwd:rev)[best.i],bx=X(best.i);c.fillStyle=css("--green");c.beginPath();c.arc(bx,Y(v),5,0,7);c.fill();c.font="600 11px "+css("--f-body");const right=bx>w-160;c.textAlign=right?"right":"left";c.fillText(`best ${best.s.toFixed(2)} at ${fmtN(best.i+1)}`,bx+(right?-8:8),Math.max(top+10,Y(v)-6));}
+  c.fillStyle=css("--muted");c.textAlign="left";c.font="11px "+css("--f-body");
+  if(coarse)c.fillText(n/pw>=1.5?`about ${fmtN(Math.round(n/pw))} windows per pixel: the line shows the highest score in each pixel`:"the line shows the highest score in each pixel",pad+4,top+ph-4);
+  else if(opts.clip&&lo>y0+1e-9&&range(a,b)[0]<lo)c.fillText(`values below ${+lo.toFixed(0)} drawn at the bottom`,pad+4,top+ph-4);
+  cv._map={a,b,pad,pw};
+}
+function charts(){
+  plot($("overview"),190,0,nW,{sel:view[0]>0||view[1]<nW?view:null,clip:true});
+  const [a,b]=view;plot($("detail"),240,a,b,{cursor:pos,clip:b-a>400});
+  $("detailTitle").textContent=`Zoomed region: windows ${fmtN(a+1)}–${fmtN(b)} (${fmtN(b-a)} windows)`;
+  $("lgRc").hidden=!rev;
+}
+function stats(){
+  const valid=fwd.reduce((n,v)=>n+(v===v?1:0),0);
+  $("scanStats").innerHTML=[[genome?genome.name.split(" ").slice(0,3).join(" "):"typed sequence","scanned"],[fmtN(S.length)+" bp",genome&&genome.records>1?`${genome.records} records`:"length"],[fmtN(nW*(rev?2:1)),`windows scored${rev?" (both strands)":""}`],[fmtN(nHits),`hits above ${THR}`],[best?best.s.toFixed(2):"–","best score"],[`${lastMs<1000?Math.round(lastMs)+" ms":(lastMs/1000).toFixed(1)+" s"}`,"scan time"]]
+    .map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")+(valid<nW?`<div><b>${fmtN(nW-valid)}</b><span>windows skipped (N or gaps)</span></div>`:"");
+  const rows=hits.slice(0,100);
+  $("hitTable").innerHTML=`<tr><th>#</th><th>Start</th><th>End</th><th>Strand</th><th>Window (as read by the motif)</th><th>Score</th></tr>`+
+    (rows.length?rows.map((h,k)=>`<tr class="click" data-i="${h.i}" data-st="${h.st}" tabindex="0"><td class="m">${k+1}</td><td class="m">${fmtN(h.i+1)}</td><td class="m">${fmtN(h.i+L)}</td><td class="m">${h.st}</td><td class="m">${windowSeq(h.i,h.st)}</td><td class="m" style="color:var(--green);font-weight:600">${h.s.toFixed(2)}</td></tr>`).join("")
+      :`<tr><td colspan="6" class="muted">No window scores above ${THR}.${best?` The best is ${best.s.toFixed(2)} at ${fmtN(best.i+1)} (${best.st}).`:""}</td></tr>`);
+}
+function allWindows(){
+  if(nW>LIST_MAX){$("allLead").textContent=`There are ${fmtN(nW)} windows, too many to write out here. Use the scan chart and the top hits in section 7, and step 6 to look at any single window. (This list appears for sequences with up to ${LIST_MAX} windows.)`;$("allW").innerHTML="";$("copySums").hidden=true;return;}
+  $("copySums").hidden=false;
+  $("allLead").textContent=`Every window on the + strand, from the first (letters 1–${L}) to the last, which ends on the last letter (letters ${nW}–${S.length}). Click a window to open it in step 6.`;
+  $("allW").innerHTML=Array.from({length:nW},(_,i)=>{const w=S.substr(i,L),s=fwd[i];
+    if(s!==s)return `<div class="wrow" data-w="${i}" tabindex="0"><span class="nm">S${sub(i+1)}</span><span class="seq">${w}</span><span class="sc muted">skipped</span></div>`;
+    const parts=[...w].map((c,j)=>{const v=llm(c,j);return v===null?`<span class="imp">${fmtImp()}</span>`:(v<0?`(${fmt(v)})`:fmt(v));}).join(" + ");
+    const isBest=best&&best.st==="+"&&best.i===i;
+    return `<div class="wrow${i===pos&&strand==="+"?" cur":""}${isBest?" best":""}" data-w="${i}" tabindex="0"><span class="nm">S${sub(i+1)}</span><span class="seq">${w} <span class="muted small" style="letter-spacing:0">(${i+1}–${i+L})</span></span><span class="sc" style="color:${s>THR?"var(--green)":"var(--ink)"}">${s.toFixed(2)}</span><span class="ex">= ${parts}</span></div>`;}).join("");
+}
+function answer(){const ans=$("answer");
+  if(!best){ans.className="answer no";ans.innerHTML=`<b class="t">Nothing could be scored</b><span>Every window contains a letter other than A, C, G or T.</span>`;return;}
+  const w=windowSeq(best.i,best.st),r=Math.exp(best.s),rs=r<1e4?r.toFixed(r<10?1:0):r.toExponential(1);
+  if(best.s>THR){ans.className="answer yes";ans.innerHTML=`<b class="t">Best match: positions ${fmtN(best.i+1)}–${fmtN(best.i+L)}${rev?` (${best.st} strand)`:""}: ${w}</b><span>Score ${best.s.toFixed(2)}. ${nHits===1?"It is the only window above the threshold.":`${fmtN(nHits)} windows are above the threshold (${THR}).`} A score of ${best.s.toFixed(2)} means this window is about e<sup>${best.s.toFixed(2)}</sup> ≈ ${rs} times more likely to be a copy of the motif than random DNA.</span>`;}
+  else{ans.className="answer no";ans.innerHTML=`<b class="t">No window is above the threshold (${THR})</b><span>The best window is at ${fmtN(best.i+1)}–${fmtN(best.i+L)}${rev?` (${best.st})`:""}: ${w}, with ${best.s.toFixed(2)}. The motif is probably not in this sequence.</span>`;}
+}
+
+function refreshPos(){stepView();charts();if(nW<=LIST_MAX)document.querySelectorAll(".wrow").forEach(r=>r.classList.toggle("cur",+r.dataset.w===pos&&strand==="+"));}
+function render(){seqView();counts();freqs();stepView();stats();charts();allWindows();answer();}
+function calc(keepPos){stopPlay();const e=readInputs();if(e){$("msg").className="err";$("msg").textContent=e;$("results").hidden=true;return;}
+  $("results").hidden=false;computeScan();
+  $("msg").className="ok";$("msg").textContent=`✓ ${fmtN(N)} examples of ${L} letters · sequence of ${fmtN(S.length)} letters → ${fmtN(nW)} windows${rev?" per strand":""}, scored in ${lastMs<1000?Math.round(lastMs)+" ms":(lastMs/1000).toFixed(1)+" s"}.`;
+  if(colSel!==null&&colSel>=L)colSel=null;if(!keepPos)pos=0;render();}
+
+function zoomTo(i,half){half=half||Math.max(40,L*6);view=[Math.max(0,i-half),Math.min(nW,i+half+1)];}
+function stopPlay(){if(timer){clearInterval(timer);timer=null;$("play").textContent="▶ Play";}}
+$("play").addEventListener("click",()=>{if(timer){stopPlay();return;}if(pos>=nW-1)pos=0;
+  if(pos<view[0]||pos>=view[1])zoomTo(pos);$("play").textContent="⏸ Pause";
+  timer=setInterval(()=>{if(pos>=nW-1){stopPlay();return;}pos++;if(pos>=view[1]){const w=view[1]-view[0];view=[pos,Math.min(nW,pos+w)];}refreshPos();},nW>200?120:800);});
+$("prev").addEventListener("click",()=>{stopPlay();pos=Math.max(0,pos-1);refreshPos();});
+$("next").addEventListener("click",()=>{stopPlay();pos=Math.min(nW-1,pos+1);refreshPos();});
+$("first").addEventListener("click",()=>{stopPlay();pos=0;refreshPos();});
+$("last").addEventListener("click",()=>{stopPlay();pos=nW-1;refreshPos();});
+$("best").addEventListener("click",()=>{stopPlay();if(best){pos=best.i;strand=best.st;zoomTo(pos);}refreshPos();});
+$("pos").addEventListener("input",()=>{stopPlay();pos=+$("pos").value;refreshPos();});
+document.querySelectorAll("[data-strand]").forEach(b=>b.addEventListener("click",()=>{strand=b.dataset.strand;refreshPos();}));
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));if(!$("results").hidden)calc(true);}));
+document.addEventListener("click",e=>{const th=e.target.closest&&e.target.closest("th.colh");if(th){colSel=colSel===+th.dataset.c?null:+th.dataset.c;seqView();counts();freqs();llmTable();}});
+$("zoomBest").addEventListener("click",()=>{if(best){pos=best.i;strand=best.st;zoomTo(pos);refreshPos();}});
+$("zoomAll").addEventListener("click",()=>{view=[0,nW];charts();});
+$("hitTable").addEventListener("click",e=>{const r=e.target.closest("tr[data-i]");if(!r)return;stopPlay();pos=+r.dataset.i;strand=r.dataset.st;zoomTo(pos);refreshPos();$("s6-h").scrollIntoView({behavior:"smooth",block:"start"});});
+$("allW").addEventListener("click",e=>{const r=e.target.closest(".wrow");if(!r)return;stopPlay();pos=+r.dataset.w;strand="+";zoomTo(pos);refreshPos();$("s6-h").scrollIntoView({behavior:"smooth",block:"start"});});
+const idxAt=(cv,ev)=>{const m=cv._map,rect=cv.getBoundingClientRect(),x=ev.clientX-rect.left;return Math.max(m.a,Math.min(m.b-1,Math.round(m.a+(x-m.pad)/m.pw*Math.max(1,m.b-m.a-1))));};
+$("overview").addEventListener("mousedown",ev=>{drag=[idxAt($("overview"),ev)];});
+window.addEventListener("mousemove",ev=>{if(!drag)return;drag[1]=idxAt($("overview"),ev);const a=Math.min(drag[0],drag[1]),b=Math.max(drag[0],drag[1]);if(b-a>2){plot($("overview"),190,0,nW,{sel:[a,b],clip:true});}});
+window.addEventListener("mouseup",ev=>{if(!drag)return;const a=Math.min(drag[0],drag[1]??drag[0]),b=Math.max(drag[0],drag[1]??drag[0]);drag=null;
+  if(b-a>3)view=[a,b+1];else zoomTo(a);charts();});
+$("detail").addEventListener("click",ev=>{stopPlay();pos=idxAt($("detail"),ev);refreshPos();});
+$("copyHits").addEventListener("click",ev=>{const b=ev.currentTarget,txt="Rank,Start,End,Strand,Window,Score\n"+hits.map((h,k)=>[k+1,h.i+1,h.i+L,h.st,windowSeq(h.i,h.st),h.s.toFixed(2)].join(",")).join("\n");
+  try{navigator.clipboard.writeText(txt).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy top hits",1200);},()=>{});}catch(e){}});
+$("copyAll").addEventListener("click",ev=>{const b=ev.currentTarget;if(nW>200000){b.textContent="Too many (>200,000)";setTimeout(()=>b.textContent="Copy all scores",1600);return;}
+  let txt="Start,End,Score+"+(rev?",Score-":"")+"\n";for(let i=0;i<nW;i++)txt+=`${i+1},${i+L},${isNaN(fwd[i])?"":fwd[i].toFixed(2)}${rev?","+(isNaN(rev[i])?"":rev[i].toFixed(2)):""}\n`;
+  try{navigator.clipboard.writeText(txt).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy all scores",1200);},()=>{});}catch(e){}});
+$("copySums").addEventListener("click",ev=>{const b=ev.currentTarget,txt=Array.from({length:nW},(_,i)=>{const w=S.substr(i,L);return `S${i+1} (${i+1}-${i+L}) ${w} = `+[...w].map((c,j)=>{const v=llm(c,j);return v===null?String(IMP):fmt(v);}).join(" + ")+` = ${fwd[i].toFixed(2)}`;}).join("\n");
+  try{navigator.clipboard.writeText(txt).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy all sums",1200);},()=>{});}catch(e){}});
+
+$("motifFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
+  try{const recs=parseFasta(await readFile(f));if(!recs.length)throw new Error("No sequences found in this file.");$("motifs").value=recs.map(r=>r.seq).join("\n");
+    $("motifLoaded").textContent=`✓ ${f.name}: ${recs.length} sequences`;calc();}catch(err){$("motifLoaded").textContent="";$("msg").className="err";$("msg").textContent="Couldn't read the examples file: "+err.message;}});
+$("genomeFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("genomeLoaded").textContent="Reading…";
+  try{const recs=parseFasta(await readFile(f));if(!recs.length)throw new Error("No sequence found in this file.");
+    const Lm=Math.max(1,(($("motifs").value.split(/\r?\n/).find(l=>l.trim()&&!l.startsWith(">"))||"").trim().length));
+    genome={name:recs[0].name||f.name,seq:recs.map(r=>r.seq).join("N".repeat(Lm)),records:recs.length};
+    $("sIn").value="";$("genomeLoaded").textContent=`✓ ${f.name}: ${recs.length} record${recs.length>1?"s":""}, ${fmtN(genome.seq.length)} letters${recs.length>1?" (records joined with N's so no window crosses from one to the next)":""}. Type in the box to scan a typed sequence instead.`;calc();}
+  catch(err){$("genomeLoaded").textContent="";$("msg").className="err";$("msg").textContent="Couldn't read the genome file: "+err.message;}});
+$("exGenome").addEventListener("click",()=>{genome=EX_G;$("sIn").value="";$("genomeLoaded").textContent=`✓ example genome: ${EX_G.name}, ${fmtN(EX_G.seq.length)} letters. Type in the box to scan a typed sequence instead.`;calc();});
+$("sIn").addEventListener("input",()=>{if(genome){genome=null;$("genomeFile").value="";$("genomeLoaded").textContent="Scanning the typed sequence.";}});
+$("calc").addEventListener("click",()=>calc());
+$("example").addEventListener("click",()=>{$("motifs").value=EX_M;$("sIn").value=EX_S;genome=null;$("genomeFile").value="";$("motifFile").value="";$("motifLoaded").textContent="";$("genomeLoaded").textContent="";$("bg").value=0.25;$("imp").value=-20;$("thr").value=0;colSel=null;calc();});
+$("clear").addEventListener("click",()=>{stopPlay();$("motifs").value="";$("sIn").value="";genome=null;$("genomeFile").value="";$("motifFile").value="";$("motifLoaded").textContent="";$("genomeLoaded").textContent="";$("msg").textContent="";$("results").hidden=true;});
+["bg","imp","thr"].forEach(id=>$(id).addEventListener("change",()=>{if(!$("results").hidden)calc(true);}));
+$("both").addEventListener("change",()=>{if(!$("results").hidden)calc(true);});
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$("results").hidden)charts();},150);});
+$("motifs").value=EX_M;$("sIn").value=EX_S;calc();
+</script>
+
+</body></html>

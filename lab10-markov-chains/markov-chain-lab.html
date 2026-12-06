@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markov Chain Scoring Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600&family=Source+Sans+3:wght@400;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f7f9fc; --white:#ffffff; --ink:#1b2a3a; --muted:#5b6b7d; --line:#dde4ee; --soft:#eef3fa;
+  --blue:#1f5fbf; --blue-soft:#e6eefb; --green:#1e8a4c; --green-soft:#e5f4ea; --red:#c0392b; --red-soft:#fbe7e4; --amber:#b26b00; --amber-soft:#fbf0dc;
+  --A:#1e8a4c; --C:#1f5fbf; --G:#b26b00; --T:#c0392b;
+  --f-head:"Lexend",system-ui,sans-serif;
+  --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Roboto Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body)}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:16px;padding-block:28px 64px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:6px}
+.course{font-size:14px;color:var(--muted)}
+h1{font:600 clamp(28px,5vw,38px)/1.15 var(--f-head);margin:0;color:var(--blue)}
+.lede{margin:0;color:var(--muted);max-width:72ch;font-size:17px}
+h2{font:600 20px/1.3 var(--f-head);margin:0}
+h2 .n{color:var(--blue);margin-right:6px}
+h3{font:600 16px/1.3 var(--f-head);margin:0}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:14px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.prose{max-width:74ch} .prose p+p{margin-top:8px}
+.map-table{width:100%;border-collapse:collapse;font-size:15px}
+.map-table td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.map-table td:first-child{font-weight:600;white-space:nowrap}
+.map-table td:last-child{font-family:var(--f-mono);font-size:13.5px;color:var(--blue)}
+@media (max-width:600px){.map-table tr{display:grid;padding:6px 0;border-bottom:1px solid var(--line)}.map-table td{border:none;padding:1px 4px}}
+.formula{font:15px/1.7 var(--f-mono);background:var(--soft);border-radius:8px;padding:12px 16px;overflow-x:auto;white-space:pre}
+.formula b{color:var(--blue)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.inputs{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600;min-width:0}
+textarea,input[type=number]{font:15px/1.7 var(--f-mono);color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;letter-spacing:.06em}
+textarea{resize:vertical;text-transform:uppercase}
+#motifs{min-height:190px}
+#sIn{min-height:96px;word-break:break-all}
+.file{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed #b9c6d8;border-radius:8px;padding:8px 12px;background:var(--soft);font-size:14px}
+.file input{font:14px var(--f-body);max-width:100%}
+.loaded{font:13.5px var(--f-mono);color:var(--green);word-break:break-word}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}
+label.chk input{accent-color:var(--blue);width:16px;height:16px}
+.err{color:var(--red);font-weight:600;font-size:15px;min-height:1.4em}
+.ok{color:var(--green);font-weight:600;font-size:15px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table.g{border-collapse:collapse;font:14px var(--f-mono);width:100%;min-width:560px}
+table.g th,table.g td{text-align:center;padding:6px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.g th{font:600 12.5px var(--f-mono);color:var(--muted);background:var(--soft)}
+table.g th.row{font:700 15px var(--f-mono);width:44px}
+table.g td.hl,table.g th.hl{background:var(--blue-soft)}
+table.g td.pick{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}
+table.g th.colh{cursor:pointer}
+table.g th.colh:hover{color:var(--blue)}
+table.hits{border-collapse:collapse;width:100%;font-size:14.5px}
+table.hits th,table.hits td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.hits th{font-size:13px;font-weight:600;color:var(--muted);background:var(--soft);position:sticky;top:0}
+table.hits td.m{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+table.hits tr.click{cursor:pointer} table.hits tr.click:hover td{background:var(--blue-soft)}
+.seqs{font:16px/1.85 var(--f-mono);letter-spacing:.1em;overflow-x:auto;max-height:320px;overflow-y:auto}
+.seqs .num{color:var(--muted);font-size:13px;letter-spacing:0;margin-right:10px;display:inline-block;min-width:2.2em}
+.L-A{color:var(--A);font-weight:600} .L-C{color:var(--C);font-weight:600} .L-G{color:var(--G);font-weight:600} .L-T{color:var(--T);font-weight:600}
+.colhl{background:var(--blue-soft);border-radius:2px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 15px var(--f-body);border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--white);color:var(--ink)}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.primary:hover{background:#184c99;color:#fff}
+button.sm{font-size:13.5px;padding:6px 12px}
+button.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,th:focus-visible,tr:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.Sline{font:20px/1.8 var(--f-mono);letter-spacing:.14em;background:var(--soft);border-radius:8px;padding:10px 14px;overflow-x:auto;white-space:nowrap}
+.Sline .w{background:var(--blue);color:#fff;border-radius:2px}
+.Sline .idx{display:block;font-size:11px;letter-spacing:.14em;color:var(--muted);line-height:1.2}
+.Sline .dim{color:#9aa9bb}
+.sum{font:14px/1.8 var(--f-mono);background:var(--soft);border-radius:8px;padding:12px 14px;white-space:pre-wrap;word-break:break-word}
+.sum .neg{color:var(--blue)} .sum .pos{color:var(--green)} .sum .imp{color:var(--red);font-weight:700}
+.big{font:600 28px var(--f-head)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stats div{background:var(--soft);border-radius:8px;padding:10px 12px}
+.stats b{display:block;font:600 19px var(--f-head);font-variant-numeric:tabular-nums;word-break:break-word}
+.stats span{font-size:13px;color:var(--muted)}
+.answer{border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.answer.yes{background:var(--green-soft);border:1px solid #bfe2cc}
+.answer.no{background:var(--blue-soft);border:1px solid #c6d6f2}
+.answer b.t{font:600 22px/1.25 var(--f-head);word-break:break-word}
+.answer.yes b.t{color:var(--green)} .answer.no b.t{color:var(--blue)}
+canvas{display:block;width:100%}
+#overview{cursor:crosshair}
+#detail{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.allw{display:flex;flex-direction:column;gap:8px}
+.wrow{border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:baseline;cursor:pointer}
+.wrow:hover{border-color:var(--blue)}
+.wrow.cur{border-color:var(--blue);background:var(--blue-soft)}
+.wrow.best{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
+.wrow .nm{font:600 15px var(--f-head);color:var(--blue);white-space:nowrap}
+.wrow .seq{font:15px var(--f-mono);letter-spacing:.08em;word-break:break-all}
+.wrow .sc{font:600 18px var(--f-head);text-align:right;font-variant-numeric:tabular-nums}
+.wrow .ex{grid-column:1 / -1;font:13px/1.6 var(--f-mono);color:var(--muted);word-break:break-word}
+.wrow .ex .imp{color:var(--red);font-weight:600}
+@media (max-width:560px){.wrow{grid-template-columns:1fr auto}.wrow .seq{grid-column:1 / -1;order:3}}
+code{font:13.5px var(--f-mono);background:var(--soft);padding:1px 5px;border-radius:4px}
+footer{font-size:13.5px;color:var(--muted)}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.model{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.model.plus{border-top:4px solid var(--red)} .model.minus{border-top:4px solid var(--blue)}
+.model h3 .tag{font:600 12px var(--f-body);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.plus .tag{background:var(--red-soft);color:var(--red)} .minus .tag{background:var(--blue-soft);color:var(--blue)}
+textarea.tr{min-height:92px;word-break:break-all}
+table.m{border-collapse:collapse;font:14px var(--f-mono);width:100%;min-width:0}
+table.m th,table.m td{text-align:center;padding:7px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.m th{font:700 14px var(--f-mono);background:var(--soft)}
+table.m th.corner{font:600 11px var(--f-body);color:var(--muted)}
+table.m td.cell{cursor:pointer}
+table.m td.cell:hover{outline:2px solid var(--blue);outline-offset:-2px}
+table.m td.pick{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}
+table.m td.sel{box-shadow:inset 0 0 0 2px var(--green)}
+.graph{width:100%;max-width:300px;align-self:center}
+.graph text{font:600 20px var(--f-head);fill:#fff}
+.tseq{font:16px/1.9 var(--f-mono);letter-spacing:.08em;word-break:break-all;background:var(--soft);border-radius:8px;padding:8px 12px;max-height:150px;overflow-y:auto}
+.tseq .tp{background:#fff3b0;border-radius:2px;outline:1px solid #e0c200}
+.explain{font:14px/1.8 var(--f-mono);background:var(--soft);border-radius:8px;padding:12px 14px;white-space:pre-wrap;word-break:break-word;min-height:3em}
+.explain b{color:var(--blue)}
+.Sline .w2{background:var(--green);color:#fff;border-radius:2px}
+.reg td.m{font-family:var(--f-mono)}
+</style></head><body>
+
+<div class="wrap">
+  <header>
+    <div class="course">Bioinformatics · FILS, POLITEHNICA Bucharest · Lab 10</div>
+    <h1>Markov Chain Scoring Lab</h1>
+    <p class="lede">The same idea as the motif scanner from Lab 09, but the matrix is built differently. Instead of scoring one letter at a time, it scores every step from one letter to the next (A→C, C→G, …). Two example sequences train two models: the type of DNA I am looking for (+) and normal DNA (−). Their log-likelihood matrix then scores every window of a sequence or a whole genome.</p>
+  </header>
+
+  <section class="card" aria-labelledby="idea-h">
+    <h2 id="idea-h"><span class="n">0.</span>The idea</h2>
+    <div class="prose">
+      <p>In some parts of DNA the order of the letters is not random. The best-known case is CpG islands: near gene starts, a C followed by a G shows up far more often than in the rest of the genome. A table of single-letter frequencies can't see this, because it only counts letters. A Markov chain looks at the letter that comes next. It counts how often each letter is followed by each other letter, so it notices that after C there is often a G.</p>
+      <p>I build two such tables: one from DNA of the type I am looking for (observed, model +) and one from ordinary DNA (expected, model −). For every pair of neighbouring letters, log₂(p / b) says which model explains that step better. Adding up these values along a window says whether the window looks more like the + type or the − type.</p>
+    </div>
+    <table class="map-table">
+      <tr><td>Training sequence s0 (model +)</td><td>DNA of the type I'm looking for, "observed"</td><td>string → matrix p</td></tr>
+      <tr><td>Training sequence s1 (model −)</td><td>Ordinary DNA to compare against, "expected"</td><td>string → matrix b</td></tr>
+      <tr><td>Transition f → t</td><td>A letter f followed by the letter t</td><td>pair (s[i], s[i+1])</td></tr>
+      <tr><td>Transition matrix</td><td>Chance that the next letter is t, given the current one is f</td><td>4 × 4 table, each row adds to 1</td></tr>
+      <tr><td>Graph (the circles)</td><td>The same table drawn as arrows between letters</td><td>directed weighted graph</td></tr>
+      <tr><td>Log-likelihood matrix</td><td>Which model explains this step better, as a score</td><td>log₂(p / b)</td></tr>
+      <tr><td>Scanning</td><td>Slide a window, add up the scores of its steps</td><td>one score per position → one line</td></tr>
+    </table>
+  </section>
+
+  <section class="card" aria-labelledby="in-h">
+    <h2 id="in-h"><span class="n">1.</span>Input</h2>
+    <div class="two">
+      <div class="model plus">
+        <h3>s0: model + <span class="tag">observed → matrix p</span></h3>
+        <div class="file"><label for="pFile">FASTA:</label><input type="file" id="pFile" accept=".fasta,.fa,.fna,.fas,.txt,.gz"></div>
+        <label class="f" for="pIn">or type, one or more sequences (one per line)<textarea id="pIn" class="tr" spellcheck="false"></textarea></label>
+        <div class="loaded" id="pLoaded"></div>
+      </div>
+      <div class="model minus">
+        <h3>s1: model − <span class="tag">expected → matrix b</span></h3>
+        <div class="file"><label for="bFile">FASTA:</label><input type="file" id="bFile" accept=".fasta,.fa,.fna,.fas,.txt,.gz"></div>
+        <label class="f" for="bIn">or type, one or more sequences (one per line)<textarea id="bIn" class="tr" spellcheck="false"></textarea></label>
+        <div class="loaded" id="bLoaded"></div>
+      </div>
+    </div>
+    <div class="col">
+      <h3>Sequence or genome to scan</h3>
+      <div class="file"><label for="gFile">FASTA file (.fasta, .fna, .gz):</label><input type="file" id="gFile" accept=".fasta,.fa,.fna,.fas,.txt,.gz"></div>
+      <div class="btns"><button class="sm" id="exGenome">Use example genome (plasmid pPCP1, 9,609 bp)</button><button class="sm" id="useS01">Use s0 + s1 joined</button></div>
+      <label class="f" for="sIn">or type / paste a sequence S<textarea id="sIn" spellcheck="false" style="min-height:80px;word-break:break-all"></textarea></label>
+      <div class="loaded" id="gLoaded"></div>
+    </div>
+    <div class="opts">
+      <label class="f" for="win">Window size (letters)<input type="number" id="win" value="10" min="2" step="1"></label>
+      <label class="f" for="thr">Threshold (score above = model +)<input type="number" id="thr" value="0" step="0.5"></label>
+    </div>
+    <div class="btns">
+      <span class="small muted" style="font-weight:600">Numbers:</span>
+      <button class="sm on" data-mode="slide">2 decimals (like the slide)</button>
+      <button class="sm" data-mode="exact">Exact</button>
+      <button class="sm" data-mode="pseudo">Pseudocount +1</button>
+      <span class="small muted" style="font-weight:600;margin-left:8px">Log:</span>
+      <button class="sm on" data-base="2">log₂</button>
+      <button class="sm" data-base="e">ln</button>
+    </div>
+    <div class="btns">
+      <button class="primary" id="calc">Calculate</button>
+      <button class="sm" id="example">Load the slide example</button>
+      <button class="sm" id="clear">Clear</button>
+    </div>
+    <div id="msg" class="err" aria-live="polite"></div>
+    <p class="small muted" id="modeNote"></p>
+  </section>
+
+  <div id="results" style="display:flex;flex-direction:column;gap:18px">
+    <section class="card" aria-labelledby="s2-h">
+      <h2 id="s2-h"><span class="n">2.</span>Counting the transitions</h2>
+      <p class="muted small">Go through each training sequence and look at every pair of neighbouring letters. A sequence of n letters has n − 1 pairs. Click a cell to highlight where that pair occurs.</p>
+      <div class="two">
+        <div class="model plus"><h3>Counts in s0 <span class="tag">D⁺</span></h3><div class="tseq" id="pSeq"></div><table class="m" id="cP"></table></div>
+        <div class="model minus"><h3>Counts in s1 <span class="tag">D⁻</span></h3><div class="tseq" id="bSeq"></div><table class="m" id="cB"></table></div>
+      </div>
+      <p class="small muted">Rows are the letter I am at (from f), columns the next letter (to t). "N" is the row total: how many times f is followed by something.</p>
+    </section>
+
+    <section class="card" aria-labelledby="s3-h">
+      <h2 id="s3-h"><span class="n">3.</span>Transition matrices p and b</h2>
+      <div class="formula" id="trFormula"></div>
+      <div class="two">
+        <div class="model plus"><h3>Matrix p <span class="tag">model +, observed</span></h3><svg class="graph" id="gP" viewBox="0 0 320 270" role="img" aria-label="Graph of model +"></svg><table class="m" id="tP"></table></div>
+        <div class="model minus"><h3>Matrix b <span class="tag">model −, expected</span></h3><svg class="graph" id="gB" viewBox="0 0 320 270" role="img" aria-label="Graph of model −"></svg><table class="m" id="tB"></table></div>
+      </div>
+      <p class="small muted">In the graphs, each arrow is one transition. A thicker arrow means a higher probability, and a missing arrow means it never happened (probability 0). Each row of a matrix adds up to 1, because after a letter there is always some next letter.</p>
+      <div class="explain" id="cellExplain" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="inf-h">
+      <h2 id="inf-h"><span class="n">4.</span>Infinity: which number do we use?</h2>
+      <div class="prose">
+        <p>The LLM is log₂(p / b). When one of the two probabilities is 0, the result is not a normal number:</p>
+      </div>
+      <div class="formula">p = 0, b &gt; 0   →  log₂(0 / b) = log₂(0) = <b>−∞</b>     the step never happened in s0
+b = 0, p &gt; 0   →  log₂(p / 0)           = <b>+∞</b>     the step never happened in s1
+p = 0, b = 0   →  log₂(0 / 0)           = <b>undefined</b>  never seen in either</div>
+      <div class="prose">
+        <p>So I replace ±∞ with a finite number. Three reasons:</p>
+      </div>
+      <table class="map-table">
+        <tr><td>Math and code</td><td>In code, −∞ + 1.74 is still −∞, and 0/0 gives NaN. One such step would wipe out the whole window score and break the chart.</td><td>−Infinity, NaN</td></tr>
+        <tr><td>Small samples</td><td>s0 has only 27 transitions and s1 has 32. A step that's missing from them is probably just rare, not impossible in real DNA.</td><td>zero count ≠ impossible</td></tr>
+        <tr><td>Fair comparison</td><td>With one fixed rule, every window is scored the same way, so all the scores can go on one line and be compared.</td><td>same rule for all windows</td></tr>
+      </table>
+      <h3>Choose how to replace it</h3>
+      <div class="btns">
+        <button class="sm on" data-inf="fixed">Fixed number</button>
+        <button class="sm" data-inf="floor">Small floor ε instead of 0</button>
+        <button class="sm" data-inf="pseudo">Pseudocount +1 (no zeros at all)</button>
+      </div>
+      <div class="opts" id="infFixed">
+        <label class="f" for="neg">−∞ is replaced by<input type="number" id="neg" value="-10" step="1"></label>
+        <label class="f" for="posv">+∞ is replaced by<input type="number" id="posv" value="10" step="1"></label>
+        <label class="f" for="zero">0/0 is replaced by<input type="number" id="zero" value="0" step="1"></label>
+      </div>
+      <div class="opts" id="infFloor" hidden>
+        <label class="f" for="eps">ε (used instead of a probability of 0)<input type="number" id="eps" value="0.001" step="0.001" min="0.000001" max="0.5"></label>
+        <label class="f" for="zero2">0/0 is replaced by<input type="number" id="zero2" value="0" step="1"></label>
+      </div>
+      <div class="answer no" id="infNow" style="padding:14px 18px"></div>
+      <div class="tablewrap"><table class="hits" id="infTable"></table></div>
+    </section>
+
+    <section class="card" aria-labelledby="s4-h">
+      <h2 id="s4-h"><span class="n">5.</span>Log-likelihood matrix (LLM)</h2>
+      <div class="formula" id="llmFormula"></div>
+      <div class="tablewrap" style="max-width:560px"><table class="m" id="tL"></table></div>
+      <div class="legend"><span><span class="sw" style="background:#f6d2cd"></span>positive: looks like model +</span><span><span class="sw" style="background:#dbe6f7"></span>negative: looks like model −</span><span><span class="sw" style="background:#eee"></span>0/0: never seen in either</span><span style="color:var(--red)">→ the number used instead (section 4)</span></div>
+      <div class="explain" id="llmExplain" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="s5-h">
+      <h2 id="s5-h"><span class="n">6.</span>One window, step by step</h2>
+      <p class="muted small" id="stepLead"></p>
+      <div class="Sline" id="Sline"></div>
+      <input type="range" id="pos" min="0" max="0" value="0" aria-label="Window position">
+      <div class="btns">
+        <button class="primary" id="play">▶ Play</button>
+        <button class="sm" id="prev">← Previous</button><button class="sm" id="next">Next →</button>
+        <button class="sm" id="first">First</button><button class="sm" id="last">Last</button>
+        <button class="sm" id="best">Best window</button><button class="sm" id="worst">Lowest window</button>
+      </div>
+      <div class="sum" id="sum" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="s6-h">
+      <div class="btns" style="justify-content:space-between">
+        <h2 id="s6-h"><span class="n">7.</span>Scan of the whole sequence</h2>
+        <div class="btns"><button class="sm" id="copyReg">Copy regions</button><button class="sm" id="copyAll">Copy all scores</button></div>
+      </div>
+      <div class="stats" id="scanStats"></div>
+      <div>
+        <h3>Whole sequence</h3>
+        <p class="muted small">Each window score is one point of the line, at the position where the window starts. Above the green line the window looks like model +, below it like model −. Drag across this chart to zoom in.</p>
+      </div>
+      <canvas id="overview" aria-label="Scores along the whole sequence"></canvas>
+      <div class="btns" style="justify-content:space-between">
+        <h3 id="detailTitle">Zoomed region</h3>
+        <div class="btns"><button class="sm" id="zoomBest">Zoom to best window</button><button class="sm" id="zoomAll">Show everything</button></div>
+      </div>
+      <canvas id="detail" aria-label="Scores in the zoomed region"></canvas>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--blue)"></span>window score</span>
+        <span><span class="sw" style="background:var(--green)"></span>threshold / windows above it</span>
+        <span><span class="sw" style="background:rgba(30,138,76,.18)"></span>region that looks like model +</span>
+        <span>Click the zoomed chart to open that window in step 6.</span>
+      </div>
+      <h3>Regions that look like model +</h3>
+      <p class="muted small" id="regLead"></p>
+      <div class="tablewrap" style="max-height:340px;overflow-y:auto"><table class="hits reg" id="regTable"></table></div>
+    </section>
+
+    <section class="card" aria-labelledby="s7-h">
+      <h2 id="s7-h"><span class="n">8.</span>All windows</h2>
+      <p class="muted small" id="allLead"></p>
+      <div class="allw" id="allW"></div>
+    </section>
+
+    <div class="answer" id="answer"></div>
+  </div>
+
+  <footer>Example genome: NCBI RefSeq NC_005816.1 (<i>Yersinia pestis</i> plasmid pPCP1). Everything is computed in your browser; files never leave your computer.</footer>
+</div>
+
+<script>
+const EX_P="ACGTATCGATTCGATATCATACACGTAT",EX_B="ACGTAATCCTATCTTACTATTCTACTCAGTCCC";
+const EX_G={name:"NC_005816.1 Yersinia pestis biovar Microtus str. 91001 plasmid pPCP1, complete sequence",seq:"TGTAACGAACGGTGCAATAGTGATCCACACCCAACGCCTGAAATCAGATCCAGGGGGTAATCTGCTCTCCTGATTCAGGAGAGTTTATGGTCACTTTTGAGACAGTTATGGAAATTAAAATCCTGCACAAGCAGGGAATGAGTAGCCGGGCGATTGCCAGAGAACTGGGGATCTCCCGCAATACCGTTAAACGTTATTTGCAGGCAAAATCTGAGCCGCCAAAATATACGCCGCGACCTGCTGTTGCTTCACTCCTGGATGAATACCGGGATTATATTCGTCAACGCATCGCCGATGCTCATCCTTACAAAATCCCGGCAACGGTAATCGCTCGCGAGATCAGAGACCAGGGATATCGTGGCGGAATGACCATTCTCAGGGCATTCATTCGTTCTCTCTCGGTTCCTCAGGAGCAGGAGCCTGCCGTTCGGTTCGAAACTGAACCCGGACGACAGATGCAGGTTGACTGGGGCACTATGCGTAATGGTCGCTCACCGCTTCACGTGTTCGTTGCTGTTCTCGGATACAGCCGAATGCTGTACATCGAATTCACTGACAATATGCGTTATGACACGCTGGAGACCTGCCATCGTAATGCGTTCCGCTTCTTTGGTGGTGTGCCGCGCGAAGTGTTGTATGACAATATGAAAACTGTGGTTCTGCAACGTGACGCATATCAGACCGGTCAGCACCGGTTCCATCCTTCGCTGTGGCAGTTCGGCAAGGAGATGGGCTTCTCTCCCCGACTGTGTCGCCCCTTCAGGGCACAGACTAAAGGTAAGGTGGAACGGATGGTGCAGTACACCCGTAACAGTTTTTACATCCCACTAATGACTCGCCTGCGCCCGATGGGGATCACTGTCGATGTTGAAACAGCCAACCGCCACGGTCTGCGCTGGCTGCACGATGTCGCTAACCAACGAAAGCATGAAACAATCCAGGCCCGTCCCTGCGATCGCTGGCTCGAAGAGCAGCAGTCCATGCTGGCACTGCCTCCGGAGAAAAAAGAGTATGACGTGCATCTTGATGAAAATCTGGTGAACTTCGACAAACACCCCCTGCATCATCCACTCTCCATCTACGACTCATTCTGCAGAGGAGTGGCGTGATGATGGAACTGCAACATCAACGACTGATGGCGCTCGCCGGGCAGTTGCAACTGGAAAGCCTTATAAGCGCAGCGCCTGCGCTGTCACAACAGGCAGTAGACCAGGAATGGAGTTATATGGACTTCCTGGAGCATCTGCTTCATGAAGAAAAACTGGCACGTCATCAACGTAAACAGGCGATGTATACCCGAATGGCAGCCTTCCCGGCGGTGAAAACGTTCGAAGAGTATGACTTCACATTCGCCACCGGAGCACCGCAGAAGCAACTCCAGTCGTTACGCTCACTCAGCTTCATAGAACGTAATGAAAATATCGTATTACTGGGGCCATCAGGTGTGGGGAAAACCCATCTGGCAATAGCGATGGGCTATGAAGCAGTCCGTGCAGGTATCAAAGTTCGCTTCACAACAGCAGCAGATCTGTTACTTCAGTTATCTACGGCACAACGTCAGGGCCGTTATAAAACGACGCTTCAGCGTGGAGTAATGGCCCCCCGCCTGCTCATCATTGATGAAATAGGCTATCTGCCGTTCAGTCAGGAAGAAGCAAAGCTGTTCTTCCAGGTCATCGCTAAACGTTACGAAAAGAGCGCAATGATCCTGACATCCAATCTGCCGTTCGGGCAGTGGGATCAAACGTTCGCCGGTGATGCAGCACTGACCTCAGCGATGCTGGACCGTATCTTACACCACTCACATGTCGTTCAAATCAAAGGAGAAAGCTATCGACTCAGACAGAAACGAAAGGCCGGGGTTATAGCAGAAGCTAATCCTGAGTAAAACGGTGGATCAATATTGGGCCGTTGGTGGAGATATAAGTGGATCACTTTTCATCCGTCGTTGACACCCTGATGAATTCACGTGTTCACGCCTGAATAACAAGAATGCCGGAGATACGCAGTCATATTTTTTACACAATTCTCTAATCCCGACAAGGTCGTAGGTCGTTATAGGAAAATTCTTAGCACCATTCCGGAACAATCAGAACAGCAGGCCATGAACGACTGACAACATTACGAATATAAAAAACGCACCCGGGCCAGACATTCCCCCTACTGATTAAACCAGCCGGACTTGTCCACGGAACGGTCTTTTTAAACCGACACACAGTCTGAGTACAGATACATGTCACGATGATGCAGGATTAGCGGAAGAGTGTGAGCACGTTTCCGGGAACTGTGGTGAACCATAGCTCAATATTCGAGTGAGGGCATACCGGAAACGCGCTCAGATTCGTTGTAACGCGATTTTCCGTACCGGGCAATTTTTTCAGTTGTTTTTTCGTTTCATGTCGTCAGAAACGTTCTGAGCGCGTTTCCGGCATCTGATGCTACGCAAACCATCCCCATGGTCAGTTGACAGCCGGAAACACGCGGGTGTCGTTTTAGCGTATCGACGGGACGGCGTCGAGAAGCACAAAAAACAGATGTTGTACTCAGTCAGTTGTTTTACAGACAGCACTGCGGCAGATTGAAAAAGTACCGTACTTTCAGGAATGTCCAGAAACCATGTGTCAGACTTCGTTCTCCCCCTTCCGGGTGAATTTTTTTGTCATCCGTTCAGGAATCTCTTTATAACGATTACTCCATTTCAGGATTTTTTATGTGGCGTTTACTACAGGCAGGATATTCAAAGGCAAAAAAATCCCCCGGAACAGGCGGAACCCGGACAGGGGGAGAACGAATCGCTAAATAATTTTCGTAGTTGTATTTCCCATCGTTGCTACTGCAACGGGATGAATTTGCCGCAGTTTATCCTGTAAAACAATCCTGATTTACTCACACTCCACATATCACTGACGGAGCACAACGGAATAGTGAACAAACAACAACAAACTGCGCTGAATATGGCGCGATTTATCAGAAGCCAGAGCCTGATACTGCTTGAAAAACTGGATGCTCTGGATGCCGACGAGCAGGCGGCCATGTGTGAACGACTGCACGAACTCGCGGAAGAACTCCAGAACAGCATCCAGGCTCGCTTTGAAGCCGAAAGTGAAACAGGAACATAACGAAGCTCCCGGAGACGGTCACAGCTTGTCTGTGAACGGATGCCGGGAGCAGACAAGCCCGTCAGGGCGCGTCAGCGGGTTTTAGCGGGTGTCGGGGCGCAGCCATGACCCAGTCACGTAGCGATAGCGGAGTGTATACTGGCTTAGTCATGCGGCATCAGTGCGGATTGTATGAAAAGTGCACCATGTACGGTGTGAAATGCCGCACAGATGCGTAAGGAGAACATGCAGATGCCGATGCTCTTCCGCTTCCTCGCTCACTGACTCGCTGCGCTCGGTCGTTCGGCTGCGGCGAGCGGTGTCTGCTCACTCAAAAGCGGTGATACTGTTATCCACACAATCAGGGGATAACGCCGGAAAGAACATGTGAGCAAAAAACGAAGACCCCAGAAAAGGCCGCGCCGGAGGCGCTTTTTCCATAGGCTCCGCCCCCCTGACGAGCATCACAAAAATCGACGCTCAAGTCAGAGGTGGCGAAACCCGACAGGACTTAAAGATACCAGGCGTTTCCCCCCGGAAGCTCCCTCGTGCGCTCTCCTGTTCCGACCCTGCCGCTTACCGGATACCTCTCCGCCTTTCTCCCTTCGGGAAGCGTGGCGCTTTCTCATAGCTCACGCTGTTGGTATCTCAGTTCGGTGTAGGTCGTTCGCTCCAAGCTGGGCTGTGTGCACGAACCCCCCGTTCAGCCCGACCACTGCGCCTTATCCGGTAACTATCGTCTTGAGTCCAACCCGGTAAGACACGACTTTACGCCACTGGCAGCAGCCATTGGTAACTGAAAAGTGGATTTAGATACGCAGAACTCTTGAAGTTGAAGCCTTATCGCGGCTACACTGAAAGGACAGCATTTGGTATCTGTGCTCCACTTAAGCCAGCTACCACAGGTTAGAAAGCCTGAGAAACTTCTAACCTTCGAAAGAACCCACGCCTGAGAACGTGGGTTTTTTCGTTTACAGGCAGCAGATTACGCGCAGAAAAAAAGGATCTCAAGAAGATCCTTTGATCTTTTCTACTGAATTGCGCTCCCGATCAGTTCAGCAGAAGATTATGATGGGGTTCTATGGGTATTGCTGCGGTAACACCCATGTTACTTGAGGTTGTATGTAGTCTGTGTAGAATTATACACATAAGGCTTAAACTGCTCTTTTTTTTCAATATGCAATTGGAAGTTCATTGACTACATAAATAGATTATTCCAAATAATTTATTTATGTAAGAACAGGATGGGAGGGGGAATGATCTCAAAGTTATTTTGCTTGGCTCTCATATTTTTATCATCAAGTGGCCTTGCAGAAAAAAACACATATACAGCAAAAGACATCTTGCAAAACCTAGAATTAAATACCTTTGGCAATTCATTGTCTCATGGCATCTATGGGAAACAGACAACCTTCAAGCAAACCGAGTTTACAAATATTAAAAGCAACACCAAAAAACACATTGCACTTATCAATAAAGACAACTCATGGATGATATCATTAAAAATACTAGGAATTAAGAGAGATGAGTATACTGTCTGTTTTGAAGATTTCTCTCTAATAAGACCGCCAACATATGTAGCCATACATCCTCTACTTATAAAAAAAGTAAAATCTGGAAACTTTATAGTAGTGAAAGAAATAAAGAAATCTATCCCTGGTTGCACTGTATATTATCATTAATAGCAAGCCCCTCATTATTATGAGGGGCTCATGGTTATTTTAACAATCCACTATCGATATCTTTTTGCACCAGAGCGCCCTCTCGTTTACGTCTGTCAGACATTCCATCAACAATATTATTAAAAGCATTTACAAGGCCATTCCAGTCTTTTGCGATAACTTTATTCCATACTGTGGGAGCAGTTCTGGATAACTTAAACCCTTTTTGATATCCAATAGACACCAGTGCTGTACGGGTTCTCAACGGTAAATCGCTGAACCGAAGACCGATATTAGCGTCATTGAAAAGACCTTCAATCTTATGTGAGAATTTATCAATATAAATATTAGATAAGAGATGAGCTTCATTATCAGAAAGCGTCAGAGGTGCTGTTCTCACTTTATCATAAGCCTCCTTCCCTCGAAGCATATAATACCCATCAAGTCTATCTGCAATATACTGAGGGACACCGTCATTCAATAAATCCTGTTTGCTTCGCTGACCAAGGTCAACCCCGGAACCGAATGTAACACCGGTACTGTTAAAATAATCGCTACTAGGATTAGACGGAAAATGACTTGTCGGATTAAACCCTTCAAAACCATTACTGGAGAAAATATCGTGGTCAACAATATTTACCGAACGACGTAAAAATTCCTTCAGTTGACTAATATTGTCAAAGTTAATGACAGTGTTGTCCGCTAGGACGATGCGATTTCGGTTATTATTCAGAATGTCTTCGTTCTCTTTCTTATCGAGATGTTCAATAGATTCGGCAATCGTTCCCTCAAGAACCATGACACGGTAGACTTTCACACCGTCTTTTTCCTGACCTGTTTCAACAGTTATTTTCTGTTCGTAAGACACGGTCCCTTCAGTTTTTGAAATTTTACTTTCCTGGCGGATCTTATTTGAATATTCACTGTCTTTCTCCATCTCCGTATCAATCGGAAACCCCATAATGTACATCAGTTTAAAATTACTCCGGCCAGGCAGATCCACATAATGTGGTAATGCAATTGTAATCGAATTAGCTTCAAAATTTGGTCTGTAACTGCTTAATGTACTTCCGGAAAAGAGAAAAGCCGGAACACCACCTGAACCATTCACTACCATTGTATCTGACATAAAAATTCCTCTTTAACACATAAAAAAAACAATAAGTTAAAAAAATACTGTACATAAAAGCACTGTTTTTATGTACAGTAATAAAATTACGCCGCTTTATTTTCTCTGTCAATAATATGAAATTTCATTTTTGTGATCTGAATCACTCTTATAAAAATCAGGAAGGGAAGATTCGCAGCAGAAAAACAGCACCGGGTAACATCAGAAAAAAACAGAAAGGAGATAACGTGAGCAAAACAAAATCTGGTCGCCACCGACTGAGCAAAACAGACAAACGCCTGCTGGCTGCACTTGTCGTTGCCGGATACGAAGAACGGACAGCCCGTGACCTCATCCAGAAACACGTTTACACACTGACACAGGCCGACCTGCGCCATCTGGTCAGTGAAATCAGTAACGGTGTGGGACAGTCACAGGCCTACGATGCGATTTACCAGGCGAGACGCATTCGTCTCGCCCGTAAATACCTGAGCGGAAAAAAACCGGAAGGGGTGGAACCCCGGGAAGGGCAGGAACGGGAAGATTTACCATAACTCCCGTTATCAGTACCATCGGCTCAACGCTCGTTGTCGGATCTGAAAAATTCGCTCAAAAGATCATATTTCCCTGGATATTTTCCACCGTTTCTTATGTGAGAAAAGTCACATAATTCTGTCAGACGACGAGAAAACGGATATCGATTATTGTTTAATATTTTTACATTATTAAAAATGAAATTAGATAATCAGATACAAATAATATGTTTTCGTTCATGCAGAGAGATTAAGGGTGTCTAATGAAGAAAAGTTCTATTGTGGCAACCATTATAACTATTCTGTCCGGGAGTGCTAATGCAGCATCATCTCAGTTAATACCAAATATATCCCCTGACAGCTTTACAGTTGCAGCCTCCACCGGGATGCTGAGTGGAAAGTCTCATGAAATGCTTTATGACGCAGAAACAGGAAGAAAGATCAGCCAGTTAGACTGGAAGATCAAAAATGTCGCTATCCTGAAAGGTGATATATCCTGGGATCCATACTCATTTCTGACCCTGAATGCCAGGGGGTGGACGTCTCTGGCTTCCGGGTCAGGTAATATGGATGACTACGACTGGATGAATGAAAATCAATCTGAGTGGACAGATCACTCATCTCATCCTGCTACAAATGTTAATCATGCCAATGAATATGACCTCAATGTGAAAGGCTGGTTACTCCAGGATGAGAATTATAAAGCAGGTATAACAGCAGGATATCAGGAAACACGTTTCAGTTGGACAGCTACAGGTGGTTCATATAGTTATAATAATGGAGCTTATACCGGAAACTTCCCGAAAGGAGTGCGGGTAATAGGTTATAACCAGCGCTTTTCTATGCCATATATTGGACTTGCAGGCCAGTATCGCATTAATGATTTTGAGTTAAATGCATTATTTAAATTCAGCGACTGGGTTCGGGCACATGATAATGATGAGCACTATATGAGAGATCTTACTTTCCGTGAGAAGACATCCGGCTCACGTTATTATGGTACCGTAATTAACGCTGGATATTATGTCACACCTAATGCCAAAGTCTTTGCGGAATTTACATACAGTAAATATGATGAGGGCAAAGGAGGTACTCAGATCATTGATAAGAATAGTGGAGATTCTGTCTCTATTGGCGGAGATGCTGCCGGTATTTCCAATAAAAATTATACTGTGACGGCGGGTCTGCAATATCGCTTCTGAAAAATACAGATCATATCTCTCTTTTCATCCTCCCCTAGCGGGGAGGATGTCTGTGGAAAGGAGGTTGGTGTTTGACCAACCTTCAGATGTGTGAAAAATCACCTTTTTCACCATAATGACGGGGCGCTCATTCTGTTGTTTTGCCTTGACATTCTCCACGTCTTTCAGGGCATGGAGAAGGTCAAATTAGACATGGAACGCTACTCTCCTTCCTGTAGGAAGCTCAACATCCAAGCTTAATTTGCCTCCCATTGCTTCAACGTAACGCTTTAACGTCGCCAGCTTTAAATCATTTCCGCGCTGCTCCAGCTTTGTTACTGCTGGCTGGCTTATACCCATCGCCTCAGCAACTTGTTTTTGTGATAACTGGAGTTCTTCACGCATCATCTGCAAGCCGACCTCAAGAATCATCTCATCTGCCATTTCTTTAATTCGTGTCTGGCTTTCAGGTGAACGACTGGCAATCACCTCATCTAATGTTCTCATTACTTGCTCTCCAGTGTGTTCAGATGTGCTGTAAATTCATCCTCAGCTATACGCACCAGTTTTTCATAAAACCGCTTATCATTACTTTTATCTCCTGCACAAAGAACGATAGCCCGACGAATCGGATCGAACGCATAAAAGGCTCTTATCGGACGGCCAGAAAACTGAACGCGAAGCTCTTTCATATTTTTGTACCGAGAACCTTTCACGGTATCGGCATATGGCCTGGGTAACTCAGGTCCGTAAACCTGTAGCTTTTTCAAATCAGCCAAAACCTTTTCCTGAAGAGCGTCTTCTTGCTCATTTAGCCAGTCGTCAAATCGCTGGCTAAAAAGTACCATCCACATGCTCAACCCTATAACCTGTAGCTTACCCCACTAACAATATAACCTACGAGTTATATTTTCAAGAAAAGCTGGCTATTTAACATAACGGCAATTTGTACGCACCACTGAAATGCGTTCAGCGCGATCACGGCAACAGACAGGCAAAAATAGCAACAAACCTCCCGAAAAACCGCCGCGATCGCGCCTGATAAATTTTAACCTTATGCATATCTATGCAGCCAGGCGAATCACGAACGAATTGCCTGCCTGATGTAACTGAAACGGGTGTTTTTTCCTGATTTGGTGGGCGTGGAAGACGGAACATGAACGGGAAAACAGAATTCATGCCAGATGAGCGCGATCTGGCAATTAAGGCAAAACACAGCAACAAAGACACGCCAGAATCGCGCCCGGATATGTTTTAACGCGATTTTCAGACTCAGACAAATTCAGCAGAATGCTACTCCATTCACCGGGCTGATGGTGAATACATGCGTATCCAGGATGAGTACATTTCTGGCTCTGCCACAGCTCTGTCTGTTGGCAGCTTTCGCCTGTCCGGAAACCTGCTTAAAACGCTCCCGAAAGGCCTCTGAACCAGAAAGCAACAAAACACAGGCCATTAAGTAAATCGCGTTAAAACACGTCTGATGGATTGCTGCAAAAAAAAGTCCCTAATGGAGCAGGGACTGTTAAACCCAGTGAATAGCGTCTAAATTAAAGTAAGAATACGACCAGGTACTCTTCAGAAAAGAGATTAATCCACCGCACAGAATAATCAACAGTAAAAACAAACAACCCTGATTTTTTATTTTTCTTTTTTTCGATAAAAACAAAATTAAAGAAATAATTAATCAGAACATTCCTTAACTTCAGGGCATTGCCTGTGTTCCATTTTGTGATTAGTCTGAAACTTCCGAAGGTGGATAACACCCGGTATTTTTTTGCTCACATAAAGCCCCTCCTTCAGGCAGAGGGGCTTTTTCTTTGCCACCACATAAAAAAGGCCCTCACAGGAGGTGTTCTGTGAGGGCGTATGATAAGGACTGAATCGATGGTTAATATGTCTAGTCCTGACTTTTGCATCTCCGAATATAAAACCCTGTTTAACGGCATGCAAAACCAAAAAATAAAAATGTGACATCGCAATGCCAGATAATATTGACGCATGAGGGAATGCGTACCCCGACCCCTG",records:1};
+const B="ACGT",CODE={A:0,C:1,G:2,T:3},LIST_MAX=300;
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmtN=n=>n.toLocaleString("en-US");
+const r2=x=>Math.round(x*100+1e-9)/100;
+const sub=n=>String(n).split("").map(d=>"₀₁₂₃₄₅₆₇₈₉"[+d]).join("");
+let PS=[],BS=[],CP=null,CB=null,mode="slide",base="2",W=10,NEG=-10,POSV=10,ZERO=0,EPS=0.001,inf="fixed",THR=0;
+let genome=null,S="",codes=null,trs=null,score=null,nW=0,best=null,worst=null,regions=[],total=0,nValidT=0,pos=0,view=[0,0],drag=null,timer=null,lastMs=0,pickCell=null;
+
+function parseFasta(text){const recs=[];let cur=null;
+  for(const raw of text.split(/\r?\n/)){const l=raw.trim();if(!l)continue;if(l[0]===">"){cur={name:l.slice(1),seq:[]};recs.push(cur);}else{if(!cur){cur={name:"",seq:[]};recs.push(cur);}cur.seq.push(l.toUpperCase().replace(/[^A-Z]/g,""));}}
+  return recs.map(r=>({name:r.name,seq:r.seq.join("")})).filter(r=>r.seq.length);}
+async function readFile(f){const h=new Uint8Array(await f.slice(0,2).arrayBuffer());
+  if(h[0]===0x1f&&h[1]===0x8b){if(typeof DecompressionStream==="undefined")throw new Error("This browser can't unzip .gz files. Unzip it first.");return await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text();}
+  return await f.text();}
+function seqsFrom(text){if(text.includes(">"))return parseFasta(text).map(r=>r.seq);return text.toUpperCase().split(/\r?\n/).map(l=>l.replace(/[^A-Z]/g,"")).filter(Boolean);}
+
+function countT(seqs){const c=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+  for(const s of seqs)for(let k=0;k+1<s.length;k++){const a=CODE[s[k]],b=CODE[s[k+1]];if(a!==undefined&&b!==undefined)c[a][b]++;}return c;}
+const rowN=(c,f)=>c[f][0]+c[f][1]+c[f][2]+c[f][3];
+function prob(c,f,t){const n=rowN(c,f);if(mode==="pseudo")return (c[f][t]+1)/(n+4);if(!n)return 0;const p=c[f][t]/n;return mode==="slide"?r2(p):p;}
+const lg=x=>base==="2"?Math.log2(x):Math.log(x);
+const LOGN=()=>base==="2"?"log₂":"ln";
+function cell(f,t){const p=prob(CP,f,t),b=prob(CB,f,t);
+  if(p===0&&b===0)return {k:"nan",p,b,v:ZERO};
+  if(p===0||b===0){const k=p===0?"-inf":"+inf";if(inf==="floor"){const raw=lg((p||EPS)/(b||EPS));return {k,p,b,v:mode==="slide"?r2(raw):raw,raw};}return {k,p,b,v:p===0?NEG:POSV};}
+  const raw=lg(p/b);return {k:"num",p,b,v:mode==="slide"?r2(raw):raw,raw};}
+const fp=x=>mode==="slide"?x.toFixed(2):x.toFixed(3);
+const fv=v=>mode==="slide"?v.toFixed(2):v.toFixed(3);
+const repV=c=>inf==="floor"&&c.k!=="nan"?fv(c.v):String(c.v);
+function showCell(c){return c.k==="num"?fv(c.v):`${c.k==="nan"?"0/0":c.k==="-inf"?"−∞":"+∞"}<br><small style="color:var(--red)">→ ${repV(c)}</small>`;}
+function termTxt(c){const s=c.k==="num"?fv(c.v):repV(c);return c.v<0?`(${s})`:s;}
+
+function readInputs(){
+  const ps=seqsFrom($("pIn").value),bs=seqsFrom($("bIn").value);
+  if(!ps.length)return "Give the s0 training sequence (model +).";
+  if(!bs.length)return "Give the s1 training sequence (model −).";
+  for(const [nm,arr] of [["s0",ps],["s1",bs]]){const k=arr.findIndex(x=>/[^ACGT]/.test(x));if(k>=0)return `${nm}${arr.length>1?" (sequence "+(k+1)+")":""} has letters other than A, C, G, T.`;
+    if(arr.every(x=>x.length<2))return `${nm} needs at least 2 letters, to have at least one transition.`;}
+  const w=parseInt($("win").value,10),neg=parseFloat($("neg").value),pv=parseFloat($("posv").value),thr=parseFloat($("thr").value),eps=parseFloat($("eps").value),zero=parseFloat($("zero").value);
+  if(!(w>=2))return "The window must be at least 2 letters (one transition).";
+  if(![neg,pv,thr,zero].every(isFinite))return "The −∞ / +∞ / 0/0 values and the threshold must be numbers.";
+  if(!(eps>0&&eps<1))return "ε must be a small number between 0 and 1, for example 0.001.";
+  EPS=eps;ZERO=zero;
+  let s;if(genome)s=genome.seq;else{const raw=$("sIn").value;s=raw.includes(">")?parseFasta(raw).map(r=>r.seq).join("N"):raw.toUpperCase().replace(/[^A-Z]/g,"");}
+  if(!s)return "Give a sequence to scan: type it, use s0 + s1, or load a genome FASTA file.";
+  if(s.length<w)return `The sequence has ${s.length} letters, but the window is ${w}. Make the window smaller or the sequence longer.`;
+  PS=ps;BS=bs;W=w;NEG=neg;POSV=pv;THR=thr;S=s;CP=countT(PS);CB=countT(BS);return null;}
+
+function computeScan(){
+  const t0=performance.now(),n=S.length;codes=new Uint8Array(n);for(let i=0;i<n;i++){const c=CODE[S[i]];codes[i]=c===undefined?4:c;}
+  const lut=new Float64Array(16);for(let f=0;f<4;f++)for(let t=0;t<4;t++)lut[f*4+t]=cell(f,t).v;
+  trs=new Float64Array(Math.max(0,n-1));const P=new Float64Array(n),Q=new Int32Array(n);total=0;nValidT=0;
+  for(let k=0;k<n-1;k++){const a=codes[k],b=codes[k+1],ok=a<4&&b<4;trs[k]=ok?lut[a*4+b]:NaN;P[k+1]=P[k]+(ok?trs[k]:0);Q[k+1]=Q[k]+(ok?0:1);if(ok){total+=trs[k];nValidT++;}}
+  nW=n-W+1;score=new Float32Array(nW);best=null;worst=null;
+  for(let i=0;i<nW;i++){const j=i+W-1;if(Q[j]-Q[i]){score[i]=NaN;continue;}const s=P[j]-P[i];score[i]=s;if(!best||s>best.s)best={i,s};if(!worst||s<worst.s)worst={i,s};}
+  regions=[];let cur=null;for(let i=0;i<nW;i++){const s=score[i];if(s===s&&s>THR){if(cur&&i===cur.last+1){cur.last=i;if(s>cur.max){cur.max=s;cur.at=i;}}else{cur={first:i,last:i,max:s,at:i};regions.push(cur);}}}
+  lastMs=performance.now()-t0;view=[0,nW];}
+
+function seqHTML(seqs,pair){const show=seqs.slice(0,30);return show.map(s=>{const lim=Math.min(s.length,3000);let o="";for(let k=0;k<lim;k++){const hl=pair&&((k+1<s.length&&s[k]===pair[0]&&s[k+1]===pair[1])||(k>0&&s[k-1]===pair[0]&&s[k]===pair[1]));o+=`<span class="L-${s[k]}${hl?" tp":""}">${s[k]}</span>`;}return `<div>${o}${s.length>lim?` <span class="muted small">… (${fmtN(s.length)} letters)</span>`:""}</div>`;}).join("")+(seqs.length>30?`<div class="muted small">… and ${seqs.length-30} more</div>`:"");}
+function countTable(c,id,which){let h=`<tr><th class="corner">f \\ t</th>${[...B].map(b=>`<th class="L-${b}">${b}</th>`).join("")}<th class="corner">N</th></tr>`;
+  for(let f=0;f<4;f++)h+=`<tr><th class="L-${B[f]}">${B[f]}</th>${[0,1,2,3].map(t=>`<td class="cell${pickCell&&pickCell[0]===f&&pickCell[1]===t?" sel":""}" data-f="${f}" data-t="${t}" data-w="${which}">${c[f][t]}</td>`).join("")}<td class="muted">${rowN(c,f)}</td></tr>`;
+  $(id).innerHTML=h;}
+function counts(){const pr=pickCell?B[pickCell[0]]+B[pickCell[1]]:null;
+  $("pSeq").innerHTML=seqHTML(PS,pr);$("bSeq").innerHTML=seqHTML(BS,pr);countTable(CP,"cP","p");countTable(CB,"cB","b");}
+function probTable(c,id,which,color){let h=`<tr><th class="corner">from f \\ to t</th>${[...B].map(b=>`<th class="L-${b}">${b}</th>`).join("")}</tr>`;
+  for(let f=0;f<4;f++)h+=`<tr><th class="L-${B[f]}">${B[f]}</th>${[0,1,2,3].map(t=>{const p=prob(c,f,t);return `<td class="cell${pickCell&&pickCell[0]===f&&pickCell[1]===t?" sel":""}" data-f="${f}" data-t="${t}" data-w="${which}" style="background:${p>0?color.replace("A",Math.min(.45,.06+p*.45)):"transparent"}">${fp(p)}</td>`;}).join("")}</tr>`;
+  $(id).innerHTML=h;}
+const POSXY=[[70,62],[250,212],[70,212],[250,62]];
+function graph(c,id,color){const R=26;let s=`<defs><marker id="ar-${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b2b2b"/></marker></defs>`;
+  const cx=160,cy=137;
+  for(let f=0;f<4;f++)for(let t=0;t<4;t++){const p=prob(c,f,t);if(p<=0)continue;const w=(1+p*5).toFixed(2),ttl=`<title>${B[f]} → ${B[t]}: ${fp(p)}</title>`;
+    if(f===t){const [x,y]=POSXY[f],dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,ang=Math.atan2(uy,ux),a1=ang-0.55,a2=ang+0.55;
+      const sx=x+R*Math.cos(a1),sy=y+R*Math.sin(a1),ex=x+R*Math.cos(a2),ey=y+R*Math.sin(a2),k=3.1,c1x=x+R*k*Math.cos(a1-.25),c1y=y+R*k*Math.sin(a1-.25),c2x=x+R*k*Math.cos(a2+.25),c2y=y+R*k*Math.sin(a2+.25);
+      s+=`<path d="M${sx.toFixed(1)},${sy.toFixed(1)} C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" stroke="#2b2b2b" stroke-width="${w}" marker-end="url(#ar-${id})">${ttl}</path>`;continue;}
+    const [x1,y1]=POSXY[f],[x2,y2]=POSXY[t],dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,ox=-uy*6,oy=ux*6;
+    s+=`<line x1="${(x1+ux*(R+2)+ox).toFixed(1)}" y1="${(y1+uy*(R+2)+oy).toFixed(1)}" x2="${(x2-ux*(R+6)+ox).toFixed(1)}" y2="${(y2-uy*(R+6)+oy).toFixed(1)}" stroke="#2b2b2b" stroke-width="${w}" marker-end="url(#ar-${id})">${ttl}</line>`;}
+  for(let f=0;f<4;f++){const [x,y]=POSXY[f];s+=`<circle cx="${x}" cy="${y}" r="${R}" fill="${color}"/><text x="${x}" y="${y+7}" text-anchor="middle">${B[f]}</text>`;}
+  $(id).innerHTML=s;}
+function matrices(){
+  $("trFormula").innerHTML=mode==="pseudo"?`Tr(f→t) = ( counts(D_ft) + 1 ) / ( counts(N_f) + 4 )
+
+Adding 1 to every count means no transition has probability 0.`:`Tr⁺(f→t) = counts(D⁺_ft) / counts(N⁺_f)        → matrix p  (from s0)
+Tr⁻(f→t) = counts(D⁻_ft) / counts(N⁻_f)        → matrix b  (from s1)
+
+D_ft = how many times f is followed by t
+N_f  = how many times f is followed by anything (the row total)${mode==="slide"?"\nEach value is rounded to 2 decimals, as on the slide.":""}`;
+  probTable(CP,"tP","p","rgba(192,57,43,A)");probTable(CB,"tB","b","rgba(31,95,191,A)");graph(CP,"gP",css("--red"));graph(CB,"gB",css("--blue"));explainCell();}
+function explainCell(){const e=$("cellExplain");if(!pickCell){e.innerHTML="Click any cell in the tables above to see how it was calculated.";return;}
+  const [f,t]=pickCell,F=B[f],T=B[t],one=(c,lbl,nm)=>{const n=rowN(c,f);return mode==="pseudo"?`${lbl}[${F}][${T}] = (${c[f][t]} + 1) / (${n} + 4) = ${fp(prob(c,f,t))}`:`${lbl}[${F}][${T}] = ${c[f][t]} / ${n}${n?` = ${fp(prob(c,f,t))}`:" → no data, taken as 0"}   (in ${nm}, ${F} is followed by something ${n} times, by ${T} ${c[f][t]} times)`;};
+  const L=cell(f,t);
+  e.innerHTML=`<b>Transition ${F} → ${T}</b>\n${one(CP,"p","s0")}\n${one(CB,"b","s1")}\nLLM[${F}][${T}] = ${LOGN()}( ${fp(L.p)} / ${fp(L.b)} ) = ${L.k==="num"?`<b>${fv(L.v)}</b>`:L.k==="nan"?"0/0 → counted as <b>0</b>":L.k==="-inf"?`${LOGN()}(0) = −∞ → counted as <b>${NEG}</b>`:`division by 0 = +∞ → counted as <b>${POSV}</b>`}`;}
+function llmTable(){const w=S.substr(pos,W),used=new Set();for(let k=0;k+1<w.length;k++)used.add(w[k]+w[k+1]);
+  $("llmFormula").innerHTML=`<b>LLM</b>[f][t] = ${LOGN()}( observed / expected ) = ${LOGN()}( p[f][t] / b[f][t] )
+
+p &gt; b  →  LLM &gt; 0  →  this step is more typical for model + (s0)
+p &lt; b  →  LLM &lt; 0  →  this step is more typical for model − (s1)
+p = b  →  LLM = 0  →  both models agree, no information
+${infRule()}`;
+  let h=`<tr><th class="corner">from f \\ to t</th>${[...B].map(b=>`<th class="L-${b}">${b}</th>`).join("")}</tr>`;
+  for(let f=0;f<4;f++)h+=`<tr><th class="L-${B[f]}">${B[f]}</th>${[0,1,2,3].map(t=>{const c=cell(f,t),bg=c.k==="nan"?"#eee":c.v>0?`rgba(192,57,43,${Math.min(.32,.07+Math.abs(c.k==="num"?c.v:3)*.08)})`:c.v<0?`rgba(31,95,191,${Math.min(.3,.06+Math.abs(c.k==="num"?c.v:3)*.08)})`:"transparent";
+    return `<td class="cell${used.has(B[f]+B[t])?" pick":""}${pickCell&&pickCell[0]===f&&pickCell[1]===t?" sel":""}" data-f="${f}" data-t="${t}" data-w="l" style="background:${bg}">${showCell(c)}</td>`;}).join("")}</tr>`;
+  $("tL").innerHTML=h;
+  const e=$("llmExplain");if(pickCell){const [f,t]=pickCell,c=cell(f,t);e.innerHTML=`<b>LLM[${B[f]}][${B[t]}]</b> = ${LOGN()}( ${fp(c.p)} / ${fp(c.b)} )${c.k==="num"?`${mode==="slide"?` = ${LOGN()}(${(c.p/c.b).toFixed(4)})`:""} = <b>${fv(c.v)}</b>  →  ${c.v>0?"more typical for model +":c.v<0?"more typical for model −":"no preference"}`:c.k==="nan"?` = 0/0 → replaced by <b>${ZERO}</b> (this step never appears in s0 or in s1)`:inf==="floor"?` = ${c.k==="-inf"?"−∞":"+∞"} → with ε: ${LOGN()}( ${c.p||EPS} / ${c.b||EPS} ) = <b>${fv(c.v)}</b>`:c.k==="-inf"?` = −∞ → replaced by <b>${NEG}</b> (never appears in s0)`:` = +∞ → replaced by <b>${POSV}</b> (never appears in s1)`}`;}
+  else e.innerHTML="Click a cell to see its calculation. The outlined cells are the steps used by the window in step 6.";}
+
+function stepView(){pos=Math.max(0,Math.min(pos,nW-1));const w=S.substr(pos,W);
+  $("stepLead").textContent=`The sequence has ${fmtN(S.length)} letters and the window is ${W} letters, so there are ${fmtN(S.length)} − ${W} + 1 = ${fmtN(nW)} windows, and each window has ${W-1} transitions. For every pair of neighbouring letters, look up LLM[first][second] and add them all up.`;
+  $("pos").max=nW-1;$("pos").value=pos;
+  const a=Math.max(0,pos-20),b=Math.min(S.length,pos+W+20);
+  $("Sline").innerHTML=(a>0?`<span class="dim">…</span>`:"")+[...S.slice(a,b)].map((c,k)=>{const g=a+k,inW=g>=pos&&g<pos+W;return `<span style="display:inline-block;text-align:center" class="${inW?"w":""}">${g===pos||g===a?`<span class="idx">${fmtN(g+1)}</span>`:'<span class="idx">&nbsp;</span>'}${c}</span>`;}).join("")+(b<S.length?`<span class="dim">…</span>`:"");
+  if(score[pos]!==score[pos]){$("sum").innerHTML=`<b>Window ${fmtN(pos+1)} of ${fmtN(nW)}</b>: ${w}\n\nThis window contains a letter that is not A, C, G or T (for example N, or the gap between two FASTA records), so it is skipped.`;llmTable();return;}
+  const steps=[];for(let k=0;k+1<w.length;k++){const f=CODE[w[k]],t=CODE[w[k+1]];steps.push({F:w[k],T:w[k+1],c:cell(f,t)});}
+  const lines=steps.map((s,k)=>`  step ${String(k+1).padStart(2)}: ${s.F} → ${s.T}   LLM[${s.F}][${s.T}] = ${s.c.k==="num"?`<span class="${s.c.v>=0?"pos":"neg"}">${fv(s.c.v)}</span>`:s.c.k==="nan"?`<span class="muted">0/0 → ${ZERO}</span>`:`<span class="imp">${s.c.k==="-inf"?"−∞":"+∞"} → ${repV(s.c)}</span>`}`).join("\n");
+  const s=score[pos];
+  $("sum").innerHTML=`<b>Window ${fmtN(pos+1)} of ${fmtN(nW)}</b>: letters ${fmtN(pos+1)}–${fmtN(pos+W)} = <b>${w}</b>\n${lines}\n\nscore = ${steps.map(x=>termTxt(x.c)).join(" + ")}\n      = <span class="big" style="color:${s>THR?"var(--red)":"var(--blue)"}">${s.toFixed(2)}</span>   →  ${s>THR?"looks like <b>model +</b> (s0)":s<THR?"looks like <b>model −</b> (s1)":"undecided"}`;
+  llmTable();}
+
+function setup(cv,h){const dpr=window.devicePixelRatio||1,w=cv.clientWidth||800;cv.style.height=h+"px";cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);return [c,w];}
+function niceStep(span){const raw=span/5,m=Math.pow(10,Math.floor(Math.log10(raw||1)));return [1,2,5,10].map(k=>k*m).find(s=>s>=raw)||m;}
+function plot(cv,h,a,b,opts){
+  const [c,w]=setup(cv,h),pad=56,top=12,bot=26,pw=w-pad-10,ph=h-top-bot,n=b-a,coarse=n>pw*.5;let mx=null,mn=null,lo=Infinity,hi=-Infinity;
+  if(coarse){const cols=Math.floor(pw);mx=new Float32Array(cols).fill(NaN);mn=new Float32Array(cols).fill(NaN);
+    for(let p=0;p<cols;p++){const i0=a+Math.floor(p*n/cols),i1=Math.max(i0+1,a+Math.floor((p+1)*n/cols));let l=Infinity,u=-Infinity;for(let i=i0;i<i1&&i<b;i++){const v=score[i];if(v===v){if(v<l)l=v;if(v>u)u=v;}}if(u>-Infinity){mx[p]=u;mn[p]=l;}}
+    for(let p=0;p<cols;p++){if(mx[p]===mx[p]){if(mx[p]>hi)hi=mx[p];if(mn[p]<lo)lo=mn[p];}}}
+  else for(let i=a;i<b;i++){const v=score[i];if(v===v){if(v<lo)lo=v;if(v>hi)hi=v;}}
+  if(lo===Infinity){lo=-1;hi=1;}hi=Math.max(hi,THR);lo=Math.min(lo,THR);const span=(hi-lo)||1,y0=lo-span*.05,y1=hi+span*.14;
+  const Y=v=>top+(y1-v)/(y1-y0)*ph,X=i=>pad+(i-a)/Math.max(1,n-1)*pw;
+  for(const r of regions){if(r.last<a||r.first>=b)continue;const x0=X(Math.max(a,r.first)),x1=X(Math.min(b-1,r.last+W-1>b-1?b-1:r.last));c.fillStyle="rgba(30,138,76,.13)";c.fillRect(x0,top,Math.max(1.5,x1-x0),ph);}
+  c.font="11px "+css("--f-mono");c.strokeStyle=css("--line");c.fillStyle=css("--muted");c.textAlign="right";c.lineWidth=1;
+  const st=niceStep(y1-y0);for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st){c.beginPath();c.moveTo(pad,Y(v));c.lineTo(w-10,Y(v));c.stroke();c.fillText(+v.toFixed(2),pad-6,Y(v)+4);}
+  c.textAlign="center";const xs=niceStep(n);for(let v=Math.ceil(a/xs)*xs;v<b;v+=xs){const xx=X(v);c.fillText(fmtN(v+1),xx,h-8);}
+  if(opts.sel){c.fillStyle="rgba(31,95,191,.10)";c.fillRect(X(opts.sel[0]),top,Math.max(2,X(opts.sel[1])-X(opts.sel[0])),ph);}
+  c.strokeStyle=css("--blue");c.lineWidth=coarse?1.1:1.8;
+  if(coarse){c.globalAlpha=.25;c.beginPath();for(let p=0;p<mx.length;p++){if(mx[p]!==mx[p])continue;c.moveTo(pad+p+.5,Y(mn[p]));c.lineTo(pad+p+.5,Y(mx[p]));}c.stroke();c.globalAlpha=1;
+    c.beginPath();let on=false;for(let p=0;p<mx.length;p++){const v=mx[p];if(v!==v){on=false;continue;}on?c.lineTo(pad+p+.5,Y(v)):c.moveTo(pad+p+.5,Y(v));on=true;}c.stroke();}
+  else{c.beginPath();let on=false;for(let i=a;i<b;i++){const v=score[i];if(v!==v){on=false;continue;}on?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v));on=true;}c.stroke();
+    if(n<=400)for(let i=a;i<b;i++){const v=score[i];if(v===v){c.fillStyle=v>THR?css("--green"):css("--blue");c.beginPath();c.arc(X(i),Y(v),n<=120?3.5:2.2,0,7);c.fill();}}}
+  c.setLineDash([6,4]);c.strokeStyle=css("--green");c.lineWidth=1.5;c.beginPath();c.moveTo(pad,Y(THR));c.lineTo(w-10,Y(THR));c.stroke();c.setLineDash([]);
+  c.fillStyle=css("--green");c.textAlign="right";c.font="600 11px "+css("--f-body");c.fillText(`threshold ${THR}`,w-12,Y(THR)-4);
+  if(opts.cursor!==undefined&&opts.cursor>=a&&opts.cursor<b){c.strokeStyle=css("--ink");c.lineWidth=1.5;c.beginPath();c.moveTo(X(opts.cursor),top);c.lineTo(X(opts.cursor),top+ph);c.stroke();}
+  if(best&&best.i>=a&&best.i<b){const bx=X(best.i),by=Y(best.s);c.fillStyle=css("--red");c.beginPath();c.arc(bx,by,5,0,7);c.fill();c.font="600 11px "+css("--f-body");const right=bx>w-170;c.textAlign=right?"right":"left";c.fillText(`best ${best.s.toFixed(2)} at ${fmtN(best.i+1)}`,bx+(right?-8:8),Math.max(top+10,by-6));}
+  if(coarse){c.fillStyle=css("--muted");c.textAlign="left";c.font="11px "+css("--f-body");c.fillText(n/pw>=1.5?`about ${fmtN(Math.round(n/pw))} windows per pixel: line = highest score, shade = full range`:"line = highest score per pixel",pad+4,top+ph-4);}
+  cv._map={a,b,pad,pw};}
+function charts(){plot($("overview"),190,0,nW,{sel:view[0]>0||view[1]<nW?view:null});const [a,b]=view;plot($("detail"),250,a,b,{cursor:pos});
+  $("detailTitle").textContent=`Zoomed region: windows ${fmtN(a+1)}–${fmtN(b)} (${fmtN(b-a)} windows)`;}
+function stats(){const valid=score.reduce((n,v)=>n+(v===v?1:0),0),above=score.reduce((n,v)=>n+(v===v&&v>THR?1:0),0);
+  $("scanStats").innerHTML=[[genome?genome.name.split(" ").slice(0,3).join(" "):"typed sequence","scanned"],[fmtN(S.length)+" bp","length"],[fmtN(nW),`windows of ${W}`],[fmtN(above),`windows above ${THR}`],[fmtN(regions.length),"regions like model +"],[best?best.s.toFixed(2):"–","best window"],[`${lastMs<1000?Math.round(lastMs)+" ms":(lastMs/1000).toFixed(1)+" s"}`,"scan time"]]
+    .map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")+(valid<nW?`<div><b>${fmtN(nW-valid)}</b><span>windows skipped (N)</span></div>`:"");
+  $("regLead").textContent=`Neighbouring windows above the threshold are joined into one region. A region runs from the start of its first window to the end of its last window. ${regions.length>100?"Showing the 100 strongest.":""}`;
+  const rows=[...regions].sort((x,y)=>y.max-x.max).slice(0,100);
+  $("regTable").innerHTML=`<tr><th>#</th><th>Start</th><th>End</th><th>Length</th><th>Windows</th><th>Best window score</th></tr>`+(rows.length?rows.map((r,k)=>`<tr class="click" data-i="${r.at}" tabindex="0"><td class="m">${k+1}</td><td class="m">${fmtN(r.first+1)}</td><td class="m">${fmtN(r.last+W)}</td><td class="m">${fmtN(r.last+W-r.first)} bp</td><td class="m">${fmtN(r.last-r.first+1)}</td><td class="m" style="color:var(--red);font-weight:600">${r.max.toFixed(2)} (at ${fmtN(r.at+1)})</td></tr>`).join(""):`<tr><td colspan="6" class="muted">No window scores above ${THR}.</td></tr>`);}
+function allWindows(){
+  if(nW>LIST_MAX){$("allLead").textContent=`There are ${fmtN(nW)} windows, too many to write out. Use the chart, the regions table and step 6 for any single window. (This list appears for up to ${LIST_MAX} windows.)`;$("allW").innerHTML="";return;}
+  $("allLead").textContent=`Every window from the first (letters 1–${W}) to the last, which ends on the last letter (letters ${nW}–${S.length}). Click one to open it in step 6.`;
+  $("allW").innerHTML=Array.from({length:nW},(_,i)=>{const w=S.substr(i,W),s=score[i];
+    if(s!==s)return `<div class="wrow" data-w="${i}" tabindex="0"><span class="nm">W${sub(i+1)}</span><span class="seq">${w}</span><span class="sc muted">skipped</span></div>`;
+    const parts=[];for(let k=0;k+1<w.length;k++)parts.push(termTxt(cell(CODE[w[k]],CODE[w[k+1]])));
+    return `<div class="wrow${i===pos?" cur":""}${best&&best.i===i?" best":""}" data-w="${i}" tabindex="0"><span class="nm">W${sub(i+1)}</span><span class="seq">${w} <span class="muted small" style="letter-spacing:0">(${i+1}–${i+W})</span></span><span class="sc" style="color:${s>THR?"var(--red)":"var(--blue)"}">${s.toFixed(2)}</span><span class="ex">= ${parts.join(" + ")}</span></div>`;}).join("");}
+function answer(){const a=$("answer");if(!best){a.className="answer no";a.innerHTML=`<b class="t">Nothing could be scored</b>`;return;}
+  const plus=total>THR,bw=S.substr(best.i,W);
+  a.className="answer "+(plus?"yes":"no");
+  a.innerHTML=`<b class="t">Whole sequence: ${total.toFixed(2)} → ${plus?"looks more like model + (s0)":"looks more like model − (s1)"}</b><span>Sum over all ${fmtN(nValidT)} transitions of S. ${regions.length?`${fmtN(regions.length)} region${regions.length>1?"s":""} look${regions.length>1?"":"s"} like model +. The strongest window is ${fmtN(best.i+1)}–${fmtN(best.i+W)} (${bw}) with ${best.s.toFixed(2)}${base==="2"?`, which means it is about 2<sup>${best.s.toFixed(2)}</sup> ≈ ${Math.pow(2,best.s)<1e4?Math.pow(2,best.s).toFixed(1):Math.pow(2,best.s).toExponential(1)} times more likely under model + than under model −`:""}.`:`No window is above the threshold (${THR}); the best is ${best.s.toFixed(2)} at ${fmtN(best.i+1)}.`}</span>`;}
+
+function infRule(){if(mode==="pseudo")return "Pseudocount: no probability is 0, so there is no ∞ to replace.";
+  if(inf==="floor")return `p = 0 or b = 0  →  use ε = ${EPS} instead of the 0, then ${LOGN()} as usual\np = b = 0        →  0/0, never seen  →  replaced by ${ZERO}`;
+  return `p = 0       →  ${LOGN()}(0) = −∞   → replaced by ${NEG}\nb = 0       →  division by 0 = +∞ → replaced by ${POSV}\np = b = 0   →  0/0, never seen    → replaced by ${ZERO}`;}
+function infSection(){
+  document.querySelectorAll("[data-inf]").forEach(x=>x.classList.toggle("on",mode==="pseudo"?x.dataset.inf==="pseudo":x.dataset.inf===inf));
+  $("infFixed").hidden=mode==="pseudo"||inf!=="fixed";$("infFloor").hidden=mode==="pseudo"||inf!=="floor";
+  const list=[];for(let f=0;f<4;f++)for(let t=0;t<4;t++){const c=cell(f,t);if(c.k!=="num")list.push({f,t,c});}
+  let hitW=0;for(let i=0;i<nW;i++){const w=S.substr(i,W);for(let k=0;k+1<w.length;k++){const a=CODE[w[k]],b=CODE[w[k+1]];if(a!==undefined&&b!==undefined&&cell(a,b).k!=="num"){hitW++;break;}}if(i>20000){hitW=-1;break;}}
+  const now=$("infNow");
+  if(mode==="pseudo"){now.innerHTML=`<b class="t" style="font-size:18px">Right now: pseudocount +1</b><span>1 is added to every count, so every probability is above 0 and no cell is ±∞. Nothing has to be replaced. The cost is that all the probabilities change a little, so the numbers no longer match the slide.</span>`;}
+  else if(inf==="floor"){now.innerHTML=`<b class="t" style="font-size:18px">Right now: a 0 probability is treated as ε = ${EPS}</b><span>So −∞ becomes ${LOGN()}(${EPS} / b) and +∞ becomes ${LOGN()}(p / ${EPS}). The result depends on the other probability. The smaller ε is, the stronger the penalty or bonus (ε = 0.000001 gives about ±18 to ±20 in log₂). 0/0 is replaced by ${ZERO}.</span>`;}
+  else now.innerHTML=`<b class="t" style="font-size:18px">Right now: −∞ → ${NEG}, +∞ → ${POSV}, 0/0 → ${ZERO}</b><span>${NEG===-10&&POSV===10&&ZERO===0?"":`(My default was −10 / +10 / 0.) `}I chose ±10 because it's much bigger than any normal cell in this table (these are between about −1 and +3), so a step that never happened still counts as strong evidence, but one such step doesn't decide the whole window by itself. 0/0 gets 0 because neither model has seen that step, so it says nothing about which model fits better. Change the numbers above and everything below updates.</span>`;
+  $("infTable").innerHTML=`<tr><th>Transition</th><th>p (s0)</th><th>b (s1)</th><th>Exact value</th><th>Used in the scores</th></tr>`+(list.length?list.map(({f,t,c})=>`<tr><td class="m">${B[f]} → ${B[t]}</td><td class="m">${fp(c.p)}</td><td class="m">${fp(c.b)}</td><td class="m">${c.k==="nan"?"0/0":c.k==="-inf"?"−∞":"+∞"}</td><td class="m" style="color:var(--red);font-weight:600">${repV(c)}</td></tr>`).join(""):`<tr><td colspan="5" class="muted">No cell is ±∞ or 0/0 with the current settings.</td></tr>`)+
+    (list.length&&hitW!==-1?`<tr><td colspan="5" class="muted" style="white-space:normal">${fmtN(hitW)} of ${fmtN(nW)} windows contain at least one of these steps, so these are the windows whose score depends on the number you choose here.</td></tr>`:"");}
+function refreshPos(){stepView();charts();if(nW<=LIST_MAX)document.querySelectorAll(".wrow").forEach(r=>r.classList.toggle("cur",+r.dataset.w===pos));}
+function render(){counts();matrices();infSection();stepView();stats();charts();allWindows();answer();
+  $("modeNote").textContent=(mode==="pseudo"?"":"∞ rule: "+(inf==="floor"?`a 0 probability becomes ε = ${EPS}`:`−∞ → ${NEG}, +∞ → ${POSV}, 0/0 → ${ZERO}`)+" (change it in section 4). ")+(mode==="slide"?"2 decimals: every probability and every LLM value is rounded to 2 decimals, like on the slide.":mode==="exact"?"Exact: full precision everywhere (the LLM values differ a bit from the slide).":"Pseudocount: 1 is added to every count, so there are no zeros and no ±∞.");}
+function calc(keep){stopPlay();const e=readInputs();if(e){$("msg").className="err";$("msg").textContent=e;$("results").hidden=true;return;}
+  $("results").hidden=false;computeScan();if(!keep)pos=0;
+  $("msg").className="ok";$("msg").textContent=`✓ s0: ${PS.reduce((n,s)=>n+s.length-1,0)} transitions · s1: ${BS.reduce((n,s)=>n+s.length-1,0)} transitions · S: ${fmtN(S.length)} letters → ${fmtN(nW)} windows, scanned in ${lastMs<1000?Math.round(lastMs)+" ms":(lastMs/1000).toFixed(1)+" s"}.`;render();}
+
+function zoomTo(i){const half=Math.max(40,W*6);view=[Math.max(0,i-half),Math.min(nW,i+half+1)];}
+function stopPlay(){if(timer){clearInterval(timer);timer=null;$("play").textContent="▶ Play";}}
+function go(i){stopPlay();pos=i;if(pos<view[0]||pos>=view[1])zoomTo(pos);refreshPos();}
+$("play").addEventListener("click",()=>{if(timer){stopPlay();return;}if(pos>=nW-1)pos=0;if(pos<view[0]||pos>=view[1])zoomTo(pos);$("play").textContent="⏸ Pause";
+  timer=setInterval(()=>{if(pos>=nW-1){stopPlay();return;}pos++;if(pos>=view[1]){const w=view[1]-view[0];view=[pos,Math.min(nW,pos+w)];}refreshPos();},nW>200?120:700);});
+$("prev").addEventListener("click",()=>go(Math.max(0,pos-1)));
+$("next").addEventListener("click",()=>go(Math.min(nW-1,pos+1)));
+$("first").addEventListener("click",()=>go(0));
+$("last").addEventListener("click",()=>go(nW-1));
+$("best").addEventListener("click",()=>{if(best){zoomTo(best.i);go(best.i);}});
+$("worst").addEventListener("click",()=>{if(worst){zoomTo(worst.i);go(worst.i);}});
+$("pos").addEventListener("input",()=>go(+$("pos").value));
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));if(!$("results").hidden)calc(true);}));
+document.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",()=>{base=b.dataset.base;document.querySelectorAll("[data-base]").forEach(x=>x.classList.toggle("on",x===b));if(!$("results").hidden)calc(true);}));
+document.addEventListener("click",e=>{const td=e.target.closest&&e.target.closest("td.cell");if(!td)return;const f=+td.dataset.f,t=+td.dataset.t;pickCell=pickCell&&pickCell[0]===f&&pickCell[1]===t?null:[f,t];counts();matrices();llmTable();});
+$("zoomBest").addEventListener("click",()=>{if(best){zoomTo(best.i);go(best.i);}});
+$("zoomAll").addEventListener("click",()=>{view=[0,nW];charts();});
+$("regTable").addEventListener("click",e=>{const r=e.target.closest("tr[data-i]");if(!r)return;zoomTo(+r.dataset.i);go(+r.dataset.i);$("s5-h").scrollIntoView({behavior:"smooth",block:"start"});});
+$("allW").addEventListener("click",e=>{const r=e.target.closest(".wrow");if(!r)return;go(+r.dataset.w);$("s5-h").scrollIntoView({behavior:"smooth",block:"start"});});
+const idxAt=(cv,ev)=>{const m=cv._map,rect=cv.getBoundingClientRect(),x=ev.clientX-rect.left;return Math.max(m.a,Math.min(m.b-1,Math.round(m.a+(x-m.pad)/m.pw*Math.max(1,m.b-m.a-1))));};
+$("overview").addEventListener("mousedown",ev=>{drag=[idxAt($("overview"),ev)];});
+window.addEventListener("mousemove",ev=>{if(!drag)return;drag[1]=idxAt($("overview"),ev);const a=Math.min(drag[0],drag[1]),b=Math.max(drag[0],drag[1]);if(b-a>2)plot($("overview"),190,0,nW,{sel:[a,b]});});
+window.addEventListener("mouseup",()=>{if(!drag)return;const a=Math.min(drag[0],drag[1]??drag[0]),b=Math.max(drag[0],drag[1]??drag[0]);drag=null;if(b-a>3)view=[a,b+1];else zoomTo(a);charts();});
+$("detail").addEventListener("click",ev=>{stopPlay();pos=idxAt($("detail"),ev);refreshPos();});
+function copy(btn,txt,label){try{navigator.clipboard.writeText(txt).then(()=>{btn.textContent="Copied";setTimeout(()=>btn.textContent=label,1200);},()=>{});}catch(e){}}
+$("copyReg").addEventListener("click",ev=>copy(ev.currentTarget,"Start,End,Length,BestScore,BestAt\n"+regions.map(r=>[r.first+1,r.last+W,r.last+W-r.first,r.max.toFixed(2),r.at+1].join(",")).join("\n"),"Copy regions"));
+$("copyAll").addEventListener("click",ev=>{const b=ev.currentTarget;if(nW>200000){b.textContent="Too many (>200,000)";setTimeout(()=>b.textContent="Copy all scores",1600);return;}
+  let t="Start,End,Window,Score\n";for(let i=0;i<nW;i++)t+=`${i+1},${i+W},${S.substr(i,W)},${isNaN(score[i])?"":score[i].toFixed(2)}\n`;copy(b,t,"Copy all scores");});
+async function loadTrain(file,box,lbl){const f=file.files[0];if(!f)return;try{const recs=parseFasta(await readFile(f));if(!recs.length)throw new Error("No sequences found.");$(box).value=recs.map(r=>r.seq).join("\n");$(lbl).textContent=`✓ ${f.name}: ${recs.length} sequence${recs.length>1?"s":""}, ${fmtN(recs.reduce((n,r)=>n+r.seq.length,0))} letters`;calc();}catch(err){$("msg").className="err";$("msg").textContent="Couldn't read the file: "+err.message;}}
+$("pFile").addEventListener("change",e=>loadTrain(e.target,"pIn","pLoaded"));
+$("bFile").addEventListener("change",e=>loadTrain(e.target,"bIn","bLoaded"));
+$("gFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("gLoaded").textContent="Reading…";
+  try{const recs=parseFasta(await readFile(f));if(!recs.length)throw new Error("No sequence found.");genome={name:recs[0].name||f.name,seq:recs.map(r=>r.seq).join("N"),records:recs.length};$("sIn").value="";
+    $("gLoaded").textContent=`✓ ${f.name}: ${recs.length} record${recs.length>1?"s":""}, ${fmtN(genome.seq.length)} letters. Type in the box to scan a typed sequence instead.`;calc();}
+  catch(err){$("gLoaded").textContent="";$("msg").className="err";$("msg").textContent="Couldn't read the genome file: "+err.message;}});
+$("exGenome").addEventListener("click",()=>{genome=EX_G;$("sIn").value="";$("gLoaded").textContent=`✓ example genome: ${EX_G.name}, ${fmtN(EX_G.seq.length)} letters. Type in the box to scan a typed sequence instead.`;calc();});
+$("useS01").addEventListener("click",()=>{genome=null;$("gFile").value="";$("gLoaded").textContent="";$("sIn").value=seqsFrom($("pIn").value).join("")+seqsFrom($("bIn").value).join("");calc();});
+$("sIn").addEventListener("input",()=>{if(genome){genome=null;$("gFile").value="";$("gLoaded").textContent="Scanning the typed sequence.";}});
+$("calc").addEventListener("click",()=>calc());
+$("example").addEventListener("click",()=>{$("pIn").value=EX_P;$("bIn").value=EX_B;$("sIn").value=EX_P+EX_B;genome=null;["pFile","bFile","gFile"].forEach(i=>$(i).value="");["pLoaded","bLoaded","gLoaded"].forEach(i=>$(i).textContent="");$("win").value=10;$("neg").value=-10;$("posv").value=10;$("zero").value=0;$("zero2").value=0;$("eps").value=0.001;inf="fixed";mode="slide";document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x.dataset.mode==="slide"));$("thr").value=0;pickCell=null;calc();});
+$("clear").addEventListener("click",()=>{stopPlay();["pIn","bIn","sIn"].forEach(i=>$(i).value="");genome=null;["pFile","bFile","gFile"].forEach(i=>$(i).value="");["pLoaded","bLoaded","gLoaded"].forEach(i=>$(i).textContent="");$("msg").textContent="";$("results").hidden=true;});
+document.querySelectorAll("[data-inf]").forEach(b=>b.addEventListener("click",()=>{const v=b.dataset.inf;if(v==="pseudo")mode="pseudo";else{inf=v;if(mode==="pseudo")mode="slide";}document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));if(!$("results").hidden)calc(true);}));
+$("zero2").addEventListener("input",()=>{$("zero").value=$("zero2").value;});$("zero").addEventListener("input",()=>{$("zero2").value=$("zero").value;});
+["win","neg","posv","zero","zero2","eps","thr"].forEach(id=>$(id).addEventListener("change",()=>{if(!$("results").hidden)calc(true);}));
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$("results").hidden)charts();},150);});
+$("pIn").value=EX_P;$("bIn").value=EX_B;$("sIn").value=EX_P+EX_B;calc();
+</script>
+
+</body></html>
