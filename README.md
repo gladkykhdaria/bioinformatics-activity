@@ -28,6 +28,7 @@ https://gladkykh-bioinf-labs.web.app
 | 08 | Alignment and DNA patterns | Needleman-Wunsch alignment, and C+G % / information content patterns of promoters |
 | 09 | Motif scoring | Count, frequency and log-likelihood matrices from a set of motif examples, then scan a whole genome with them |
 | 10 | Markov chains | Transition matrices from two sequences (model + and model -), log₂(p/b) matrix, scan a sequence to find regions like model + |
+| 11 | Transition probabilities | Count transitions, probability matrix, stochastic machines (2, 3, 4 states), Markov chain after n steps, absorbing state B |
 
 ## Folder
 
@@ -72,6 +73,9 @@ bioinformatics-activity/
 ├── lab10-markov-chains/
 │   ├── markov_llm.py                transition matrices p and b, LLM = log2(p/b), scan
 │   └── markov-chain-lab.html        counts, graphs, infinity handling, window steps, scan chart
+├── lab11-transition-probabilities/
+│   ├── markov_states.py             counts, P as fractions, stochastic check, Markov chain, absorbing state
+│   └── transition-probability-lab.html   step-by-step counting, diagrams, random machines, chain charts
 └── genomes/
     ├── GCF_000907355.1_ViralProj202889_genomic.fna.gz   Ageratum yellow vein China virus (2,739 nt)
     └── NC_005816.fasta                                  Yersinia pestis plasmid pPCP1 (9,609 nt)
@@ -132,6 +136,15 @@ python markov_llm.py --genome ../genomes/NC_005816.fasta
 ```
 Scans s0 + s1 by default: the s0 part scores above 0 (model +), the s1 part below.
 Or double-click `markov-chain-lab.html`.
+
+**Lab 11: transition probabilities and Markov chains**
+```
+cd lab11-transition-probabilities
+python markov_states.py
+python markov_states.py --seq ATGCTATGGABBBBB --steps 40
+```
+Board S₁ = ATTCGAATCCATTAG and S₂ = ATGCTATGGABBBBB (B is an absorbing state).
+Or double-click `transition-probability-lab.html`.
 
 ## Getting more genomes
 

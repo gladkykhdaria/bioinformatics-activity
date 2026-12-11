@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transition Probability Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f4f7fb;--card:#fff;--ink:#16202c;--muted:#5d6b7a;--line:#dde4ee;--soft:#f1f5fa;--blue:#1f5fbf;--blue-soft:#e6eefb;--green:#1e8a4c;--green-soft:#e3f4ea;--red:#c0392b;--red-soft:#fbe9e7;--amber:#b26b00;--amber-soft:#fff4dc}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 'Roboto',system-ui,sans-serif;overflow-x:clip}
+.mono,code,textarea{font-family:'Roboto Mono',ui-monospace,monospace}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:18px}
+header .course{font-size:13px;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,42px);font-weight:500;line-height:1.1;margin:6px 0 10px;letter-spacing:-.01em}
+.lede{color:#33404e;max-width:72ch;margin:0;font-weight:300;font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+h2{font-size:21px;font-weight:500;margin:0;display:flex;gap:10px;align-items:baseline}
+h2 .n{color:var(--blue);font-weight:700}
+h3{font-size:16px;font-weight:500;margin:0}
+p{margin:0}
+.muted{color:var(--muted)}.small{font-size:14px}
+.map{width:100%;border-collapse:collapse;font-size:15px}
+.map td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.map td:first-child{font-weight:500;white-space:nowrap}.map td:last-child{color:var(--muted);font-family:'Roboto Mono',monospace;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:600px){.map td{padding:7px 6px;font-size:14px}.map td:first-child{white-space:normal}}
+.formula{font:14px/1.8 'Roboto Mono',monospace;background:var(--soft);border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-x:auto}
+textarea{width:100%;font-size:18px;letter-spacing:.12em;padding:10px 12px;border:1px solid var(--line);border-radius:10px;resize:vertical;min-height:56px;text-transform:uppercase}
+textarea:focus,input:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:500 15px 'Roboto',sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.msg{font-size:14px;min-height:1.4em}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
+.seq{display:flex;flex-wrap:wrap;gap:4px;font:500 20px 'Roboto Mono',monospace}
+.seq span{width:34px;text-align:center;padding:4px 0;border-radius:6px;background:var(--soft);position:relative}
+.seq span i{display:block;font:400 10px 'Roboto',sans-serif;color:var(--muted);font-style:normal}
+.seq span.f{background:var(--blue);color:#fff}.seq span.f i{color:#d6e3f7}
+.seq span.t{background:var(--green);color:#fff}.seq span.t i{color:#d3f0de}
+.seq span.done{background:#e8edf4}
+.L-A{color:#1e8a4c}.L-T{color:#c0392b}.L-G{color:#b26b00}.L-C{color:#1f5fbf}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:780px){.two{grid-template-columns:1fr}}
+.tw{overflow-x:auto}
+table.m{border-collapse:collapse;font:15px 'Roboto Mono',monospace;width:100%}
+table.m th,table.m td{text-align:center;padding:9px 6px;border:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.m th{background:var(--soft);font-weight:700}
+table.m th.c{font:500 11px 'Roboto',sans-serif;color:var(--muted)}
+table.m td.cell{cursor:pointer}table.m td.cell:hover{outline:2px solid var(--blue);outline-offset:-2px}
+table.m td.hit{background:var(--green);color:#fff;font-weight:700}
+table.m td.pick{box-shadow:inset 0 0 0 2px var(--ink);font-weight:700}
+table.m td.sum{font-weight:500}
+table.m td.ok{color:var(--green)}table.m td.bad{color:var(--red);background:var(--red-soft)}
+.explain{font:14px/1.8 'Roboto Mono',monospace;background:var(--soft);border-radius:10px;padding:12px 14px;white-space:pre-wrap;word-break:break-word}
+.explain b{color:var(--blue)}
+input[type=range]{width:100%;accent-color:var(--blue)}
+svg.g{width:100%;max-width:420px;height:auto;align-self:center;display:block;margin:0 auto}
+svg.g .node text{font:500 18px 'Roboto',sans-serif;fill:#fff}
+svg.g .lbl{font:500 12px 'Roboto Mono',monospace}
+.verdict{border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.verdict b{font-size:17px;font-weight:500}
+.verdict.yes{background:var(--green-soft);border:1px solid #b6e0c6}.verdict.yes b{color:var(--green)}
+.verdict.no{background:var(--red-soft);border:1px solid #efc2bc}.verdict.no b{color:var(--red)}
+.verdict.mid{background:var(--amber-soft);border:1px solid #f0d79a}.verdict.mid b{color:var(--amber)}
+.ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:780px){.ex{grid-template-columns:1fr}}
+.exc{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.exc svg{max-width:300px}
+.exc table.m{max-width:260px;margin:0 auto}
+.pm input{width:100%;max-width:84px;font:15px 'Roboto Mono',monospace;text-align:center;padding:6px 4px;border:1px solid var(--line);border-radius:6px}
+.pm td{padding:5px!important}
+.walk{font:500 18px/1.9 'Roboto Mono',monospace;letter-spacing:.1em;word-break:break-all;background:var(--soft);border-radius:10px;padding:10px 12px;min-height:3em}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:28px minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.bar .fl{height:100%;background:var(--blue);border-radius:7px}
+.bar .v{font-family:'Roboto Mono',monospace;font-size:13px;color:var(--muted);text-align:right}
+.sm4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:700px){.sm4{grid-template-columns:1fr}}
+.smc{border:1px solid var(--line);border-radius:12px;padding:12px 12px 6px}
+.smc h4{margin:0 0 2px;font-size:15px;font-weight:500;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.smc h4 span{font:400 13px 'Roboto Mono',monospace;color:var(--muted)}
+.smc svg{width:100%;height:auto;display:block}
+.answer{background:var(--blue);color:#fff;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.answer b{font-size:19px;font-weight:500}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="course">Bioinformatics · FILS, POLITEHNICA Bucharest · Lab 11 · 11.12.2026</div>
+  <h1>Transition Probability Lab</h1>
+  <p class="lede">Count every step from one letter to the next in a short sequence, turn the counts into transition probabilities, draw them as a state diagram, and check when such a machine is stochastic.</p>
+</header>
+
+<section class="card">
+  <h2><span class="n">0.</span>The idea</h2>
+  <p>A DNA sequence can be seen as a machine that jumps between 4 states (A, T, G, C). After every letter it "chooses" the next one. If I count how often each letter is followed by each other letter and divide by the row total, I get the chance of every jump. That table is the transition matrix. Drawn as circles and arrows, it's a state diagram, like the ones on the board.</p>
+  <table class="map">
+    <tr><td>Nucleotide</td><td>A state of the machine</td><td>node / state</td></tr>
+    <tr><td>Letter followed by a letter</td><td>A transition (a jump)</td><td>edge f → t</td></tr>
+    <tr><td>Count matrix</td><td>How many times each jump happened</td><td>4 × 4 integers</td></tr>
+    <tr><td>Transition probability</td><td>Chance of the next letter, given the current one</td><td>count / row total</td></tr>
+    <tr><td>Stochastic machine</td><td>From every state the next step is chosen by chance, and the chances add up to 1</td><td>every row sums to 1</td></tr>
+  </table>
+</section>
+
+<section class="card">
+  <h2><span class="n">1.</span>Input: a sequence of 10 to 15 letters</h2>
+  <label class="small muted" for="sIn">Sequence S (A, T, G, C)</label>
+  <textarea id="sIn" spellcheck="false" maxlength="40" rows="1"></textarea>
+  <div class="btns">
+    <button class="primary" id="calc">Calculate</button>
+    <button id="rand">Random sequence</button>
+    <button id="board">Board S₁ (red)</button>
+    <button id="board2">Board S₂ (black)</button>
+    <button id="fillB">Fill the B's with random letters</button>
+  </div>
+  <p class="small muted">S₂ on the board is ATGCTATGGABBBBB. Here (4 × 4, DNA only) "Board S₂" uses the DNA part ATGCTATGGA. The full S₂ with B counted as a 5th symbol, the absorbing state, is in <a href="#sec8" style="color:var(--blue)">section 8</a> with 5 × 5 matrices (A, T, G, C, B).</p>
+  <div class="msg" id="msg" aria-live="polite"></div>
+</section>
+
+<div id="res" style="display:flex;flex-direction:column;gap:18px">
+<section class="card">
+  <h2><span class="n">2.</span>Count each transition</h2>
+  <p class="muted small" id="countLead"></p>
+  <div class="seq" id="seq"></div>
+  <input type="range" id="step" min="0" max="0" value="0" aria-label="Step">
+  <div class="btns">
+    <button class="primary" id="play">▶ Play</button><button id="prev">← Previous</button><button id="next">Next →</button><button id="all">Show all</button><button id="reset">Start over</button>
+  </div>
+  <div class="two">
+    <div class="tw"><table class="m" id="cTab"></table></div>
+    <div class="explain" id="stepTxt" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="n">3.</span>Transition probabilities</h2>
+  <div class="formula">            Nᵢ,ⱼ
+pᵢ,ⱼ  =  ───────────         (the formula from the board)
+          ⁴
+          Σ  Nᵢ,ₖ
+         ᵏ⁼¹
+
+Nᵢ,ⱼ = how many times state i is followed by state j (count matrix N)
+Σ Nᵢ,ₖ = the total of row i: how many times i is followed by anything
+On the board the 4 letters are renamed as states: A = A, B = T, C = G, D = C.
+Every row of P adds up to 1: after a letter, some letter always comes next.</div>
+  <h3>Counting the probabilities, row by row</h3>
+  <div class="explain" id="rowCalc"></div>
+  <div class="two">
+    <div style="display:flex;flex-direction:column;gap:12px"><div class="tw"><table class="m" id="pTab"></table></div><div class="explain" id="cellTxt"></div></div>
+    <svg class="g" id="g4" viewBox="0 0 420 380" role="img" aria-label="State diagram of the sequence"></svg>
+  </div>
+  <div id="v4"></div>
+  <div class="btns"><button class="primary" id="useP">Use this P as the 4-state machine (steps 6 and 7) ↓</button></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">4.</span>Is it a stochastic machine?</h2>
+  <p>Stochastic means random. A machine is stochastic when from every state the next state is chosen by chance. As a matrix: every value is between 0 and 1, and <b>every row adds up to exactly 1</b>. Here are the four 2-state machines from the board, each with its 2 × 2 matrix:</p>
+  <div class="ex" id="ex"></div>
+  <p class="small muted">Two checks for each one: do all the rows add up to 1 (the math rule), and is there any real chance involved, meaning a probability strictly between 0 and 1.</p>
+</section>
+
+<section class="card">
+  <h2><span class="n">5.</span>Build a 3-state stochastic machine (A, B, C)</h2>
+  <p>Type the probabilities. The diagram, the row sums and the verdict update as you type. Then let the machine run and see the randomness.</p>
+  <div class="btns"><button id="r3">Random stochastic</button><button id="n3">Fix the rows (divide by row sum)</button><button id="d3">My example</button><button id="bd3">Board example</button></div>
+  <div class="two">
+    <div class="tw"><table class="m pm" id="m3"></table></div>
+    <svg class="g" id="g3" viewBox="0 0 420 360" role="img" aria-label="State diagram A, B, C"></svg>
+  </div>
+  <div id="v3"></div>
+  <h3>Run the machine</h3>
+  <div class="btns"><label class="small muted" for="nSteps">Steps</label><input id="nSteps" type="number" value="30" min="5" max="5000" style="width:96px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:15px 'Roboto Mono',monospace"><button class="primary" id="run">Run from A</button><button id="run1k">Run 5,000 steps</button></div>
+  <div class="walk" id="walk"></div>
+  <div class="bars" id="bars"></div>
+  <p class="small muted" id="walkNote"></p>
+</section>
+
+<section class="card">
+  <h2><span class="n">6.</span>A 4-state machine (A, B, C, D)</h2>
+  <p>Same idea with 4 states. At least one state has 3 arrows going out of it (in the board example A goes to A, B and C). The matrix can be typed by hand, taken from the board, or generated at random. A random one is always stochastic and always has a state with exactly 3 arrows out.</p>
+  <div class="btns"><button id="b4">Board example</button><button id="fromS">P from S (A, T, G, C → A, B, C, D)</button><button class="primary" id="r4">Random machine</button><button id="n4">Fix the rows (divide by row sum)</button><button id="z4">Clear</button></div>
+  <div class="two">
+    <div style="display:flex;flex-direction:column;gap:10px"><div class="tw"><table class="m pm" id="m4"></table></div><div class="small muted" id="out4"></div></div>
+    <svg class="g" id="g44" viewBox="0 0 420 380" role="img" aria-label="State diagram A, B, C, D"></svg>
+  </div>
+  <div id="v44"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">7.</span>Where is the machine after n steps? (Markov chain)</h2>
+  <p>I can't say exactly which state the machine will be in after n steps, because every jump is random. But I can calculate the <b>probability</b> of being in each state. To start, I need an initial vector with 4 components, one per state. Starting from A means I'm in A for sure: <b>π₀ = (1, 0, 0, 0)</b>.</p>
+  <div class="formula">π₀ = initial vector, e.g. start in A → (1, 0, 0, 0)
+π₁ = π₀ · P
+π₂ = π₁ · P = π₀ · P²
+πₙ = πₙ₋₁ · P = π₀ · Pⁿ
+
+One component:  πₙ₊₁(j) = Σᵢ πₙ(i) · P(i → j)
+"the chance to be in j next = sum over every state i of (chance to be in i now) × (chance to jump i → j)"</div>
+  <div class="btns">
+    <span class="small muted">Start in:</span>
+    <button class="on" data-start="0">A</button><button data-start="1">B</button><button data-start="2">C</button><button data-start="3">D</button><button data-start="u">Equal (¼ each)</button>
+    <label class="small muted" for="nMax" style="margin-left:8px">Steps n</label><input id="nMax" type="number" value="10" min="1" max="60" style="width:80px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:15px 'Roboto Mono',monospace">
+  </div>
+  <div class="btns"><label class="small muted" for="v0">or type your own π₀ (4 numbers that add up to 1):</label><input id="v0" value="1, 0, 0, 0" style="flex:1;min-width:180px;max-width:260px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:15px 'Roboto Mono',monospace"><button id="v0go">Use it</button></div>
+  <div class="msg" id="mkMsg"></div>
+  <h3>Chart: probability of each state at every step</h3>
+  <div class="btns"><span class="small muted">Chart:</span><button class="on" data-cm="bars">Bars</button><button data-cm="stems">Points (stems)</button><button data-cm="lines">Lines</button>
+    <span class="small muted" style="margin-left:8px">Show:</span><button class="on" data-sh="0" style="color:#1f5fbf">A</button><button class="on" data-sh="1" style="color:#1e8a4c">B</button><button class="on" data-sh="2" style="color:#b26b00">C</button><button class="on" data-sh="3" style="color:#c0392b">D</button></div>
+  <p class="small muted">The x axis has only whole numbers (step 0, 1, 2, …), because the machine jumps once per step: there is nothing between two steps. The y axis is the probability of being in each state at that step. At every step the 4 values add up to 1.</p>
+  <svg id="mkChart" viewBox="0 0 900 330" style="width:100%;height:auto;display:block" role="img" aria-label="Probability of each state at every step"></svg>
+  <h3>Trend of each component separately</h3>
+  <p class="small muted">One chart per state. x = step n (discrete: 0, 1, 2, …), y = the probability of being in that state after n steps. Each dot is one value of πₙ, the thin line only joins them to show the trend, and the dashed line is where the component settles.</p>
+  <div class="sm4" id="sm4"></div>
+  <div class="tw" style="max-height:360px;overflow-y:auto"><table class="m" id="mkTab"></table></div>
+  <h3>One step in detail</h3>
+  <input type="range" id="mkStep" min="1" max="10" value="1" aria-label="Step to explain">
+  <div class="explain" id="mkTxt"></div>
+  <div id="mkNote"></div>
+</section>
+
+<div class="answer" id="answer"></div>
+</div>
+</div>
+
+<script>
+{
+const ORDER="ATGC",COL={A:"#1e8a4c",T:"#c0392b",G:"#b26b00",C:"#1f5fbf"},BOARD="ATTCGAATCCATTAG";
+const $=id=>document.getElementById(id);
+let S="",C=null,steps=[],cur=0,timer=null,pick=null;
+const f2=x=>Number.isInteger(x)?String(x):(Math.round(x*100)/100).toFixed(2).replace(/0$/,"").replace(/\.$/,"");
+const frac=(c,n)=>n?`${c}/${n}`:"—";
+
+function drawGraph(svg,states,pos,P,colors,opt={}){
+  const R=opt.R||26,cx=opt.cx||210,cy=opt.cy||190,mk=svg.id+"ar";
+  let o=`<defs><marker id="${mk}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>`,labels="";
+  const n=states.length;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const p=P[i][j];if(!(p>0))continue;const w=(1.2+p*3.2).toFixed(2),tt=`<title>${states[i]} → ${states[j]}: ${f2(p)}</title>`;
+    if(i===j){const [x,y]=pos[i],dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,a=Math.atan2(uy,ux),a1=a-.5,a2=a+.5,k=3;
+      const sx=x+R*Math.cos(a1),sy=y+R*Math.sin(a1),ex=x+R*Math.cos(a2),ey=y+R*Math.sin(a2),c1x=x+R*k*Math.cos(a1-.3),c1y=y+R*k*Math.sin(a1-.3),c2x=x+R*k*Math.cos(a2+.3),c2y=y+R*k*Math.sin(a2+.3);
+      o+=`<path d="M${sx},${sy} C${c1x},${c1y} ${c2x},${c2y} ${ex},${ey}" fill="none" stroke="#334" stroke-width="${w}" marker-end="url(#${mk})">${tt}</path>`;
+      labels+=lbl(x+ux*R*2.75,y+uy*R*2.75,f2(p));continue;}
+    const [x1,y1]=pos[i],[x2,y2]=pos[j],dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,nx=-uy,ny=ux,both=P[j][i]>0,bend=both?28:10;
+    const sx=x1+ux*R+nx*(both?8:0),sy=y1+uy*R+ny*(both?8:0),ex=x2-ux*(R+4)+nx*(both?8:0),ey=y2-uy*(R+4)+ny*(both?8:0),mx=(x1+x2)/2+nx*bend,my=(y1+y2)/2+ny*bend;
+    o+=`<path d="M${sx},${sy} Q${mx},${my} ${ex},${ey}" fill="none" stroke="#334" stroke-width="${w}" marker-end="url(#${mk})">${tt}</path>`;
+    const q=opt.lt||.5,bx=(1-q)*(1-q)*sx+2*(1-q)*q*mx+q*q*ex,by=(1-q)*(1-q)*sy+2*(1-q)*q*my+q*q*ey;
+    labels+=lbl(bx+nx*12,by+ny*12,f2(p));}
+  for(let i=0;i<n;i++){const [x,y]=pos[i];o+=`<g class="node"><circle cx="${x}" cy="${y}" r="${R}" fill="${colors[i]}"/><text x="${x}" y="${y+6}" text-anchor="middle">${states[i]}</text></g>`;}
+  svg.innerHTML=o+labels;
+  function lbl(x,y,t){const w=t.length*7.6+8;return `<g><rect x="${x-w/2}" y="${y-10}" width="${w}" height="18" rx="5" fill="#fff" stroke="#dde4ee"/><text class="lbl" x="${x}" y="${y+3.5}" text-anchor="middle" fill="#16202c">${t}</text></g>`;}
+}
+function rowCheck(P){return P.map(r=>r.reduce((a,b)=>a+b,0));}
+function verdict(P,states){
+  const sums=rowCheck(P),bad=sums.map((s,i)=>Math.abs(s-1)>1e-9?i:-1).filter(i=>i>=0),neg=P.some(r=>r.some(v=>v<0||v>1||!isFinite(v)));
+  const random=P.some(r=>r.some(v=>v>1e-12&&v<1-1e-12));
+  if(neg)return {cls:"no",t:"Not stochastic",d:"Every probability has to be between 0 and 1."};
+  if(bad.length){const dead=bad.filter(i=>sums[i]===0);return {cls:"no",t:"Not stochastic",d:`Row${bad.length>1?"s":""} ${bad.map(i=>states[i]).join(", ")} ${bad.length>1?"add":"adds"} up to ${bad.map(i=>f2(sums[i])).join(", ")}, not 1.${dead.length?` From ${dead.map(i=>states[i]).join(", ")} there is no way out: the machine gets stuck there.`:""}`};}
+  if(!random)return {cls:"mid",t:"Rows add up to 1, but there is no randomness",d:"Every probability is 0 or 1, so the next state is always fixed. The matrix passes the math rule, but the machine behaves in a fully predictable (deterministic) way."};
+  return {cls:"yes",t:"Stochastic",d:"Every row adds up to 1 and at least one state has a real choice (a probability between 0 and 1). The next state is picked by chance."};
+}
+const vHTML=v=>`<div class="verdict ${v.cls}"><b>${v.t}</b><span>${v.d}</span></div>`;
+
+function count(){steps=[];for(let k=0;k+1<S.length;k++){const f=ORDER.indexOf(S[k]),t=ORDER.indexOf(S[k+1]);steps.push([k,f,t]);}C=countsUpTo(steps.length);}
+function countsUpTo(n){const c=ORDER.split("").map(()=>[0,0,0,0]);for(let k=0;k<n;k++){const [,f,t]=steps[k];c[f][t]++;}return c;}
+function renderCount(){
+  const c=countsUpTo(cur),last=cur>0?steps[cur-1]:null;
+  $("seq").innerHTML=[...S].map((ch,k)=>{let cl="";if(last&&k===last[0])cl="f";else if(last&&k===last[0]+1)cl="t";else if(k<=(last?last[0]:-1))cl="done";return `<span class="${cl}${cl?"":" L-"+ch}">${ch}<i>${k+1}</i></span>`;}).join("");
+  let h=`<tr><th class="c">from \\ to</th>${[...ORDER].map(b=>`<th class="L-${b}">${b}</th>`).join("")}<th class="c">total N</th></tr>`;
+  for(let f=0;f<4;f++){const n=c[f].reduce((a,b)=>a+b,0);h+=`<tr><th class="L-${ORDER[f]}">${ORDER[f]}</th>${c[f].map((v,t)=>`<td class="${last&&last[1]===f&&last[2]===t?"hit":""}">${v}</td>`).join("")}<td class="sum">${n}</td></tr>`;}
+  $("cTab").innerHTML=h;$("step").value=cur;
+  $("stepTxt").innerHTML=cur===0?`Press Play or Next. Each step looks at one pair of neighbours (letter i and letter i+1) and adds 1 to the cell [row = first letter, column = second letter].\n\nS has ${S.length} letters, so there are ${S.length} − 1 = ${steps.length} pairs.`
+    :`<b>Step ${cur} of ${steps.length}</b>\nletters ${last[0]+1} and ${last[0]+2}: ${ORDER[last[1]]} → ${ORDER[last[2]]}\ncount[${ORDER[last[1]]}][${ORDER[last[2]]}] = ${c[last[1]][last[2]]-1} + 1 = <b>${c[last[1]][last[2]]}</b>${cur===steps.length?`\n\nDone: ${steps.length} transitions counted. The total of the whole table is ${steps.length}.`:""}`;
+}
+function P4(){return C.map(r=>{const n=r.reduce((a,b)=>a+b,0);return r.map(v=>n?v/n:0);});}
+function renderProb(){
+  const P=P4(),sums=rowCheck(P);
+  let h=`<tr><th class="c">from \\ to</th>${[...ORDER].map(b=>`<th class="L-${b}">${b}</th>`).join("")}<th class="c">row sum</th></tr>`;
+  for(let f=0;f<4;f++){const n=C[f].reduce((a,b)=>a+b,0);h+=`<tr><th class="L-${ORDER[f]}">${ORDER[f]}</th>${P[f].map((v,t)=>`<td class="cell${pick&&pick[0]===f&&pick[1]===t?" pick":""}" data-f="${f}" data-t="${t}" title="${frac(C[f][t],n)}" style="background:${v>0?`rgba(31,95,191,${.08+v*.5})`:"transparent"};color:${v>.6?"#fff":"inherit"}">${n?`<small style="display:block;font-size:11px;opacity:.8">${C[f][t]}/${n}</small>${f2(v)}`:"0"}</td>`).join("")}<td class="sum ${Math.abs(sums[f]-1)<1e-9?"ok":"bad"}">${f2(Math.round(sums[f]*1e9)/1e9)} ${Math.abs(sums[f]-1)<1e-9?"✓":"✗"}</td></tr>`;}
+  $("pTab").innerHTML=h;
+  const NM="ABCD";$("rowCalc").innerHTML=[0,1,2,3].map(f=>{const n=C[f].reduce((a,b)=>a+b,0);return `<b>Row ${NM[f]} (${ORDER[f]})</b>   Σ N = ${C[f].join(" + ")} = ${n}\n`+(n?[0,1,2,3].map(t=>`  p(${NM[f]},${NM[t]}) = ${C[f][t]}/${n} = ${f2(C[f][t]/n)}`).join("\n")+`\n  check: ${[0,1,2,3].map(t=>f2(C[f][t]/n)).join(" + ")} = 1 ✓`:`  ${ORDER[f]} is never followed by a letter, so the whole row is 0`);}).join("\n\n");
+  if(pick){const [f,t]=pick,n=C[f].reduce((a,b)=>a+b,0);$("cellTxt").innerHTML=`<b>P(${ORDER[f]} → ${ORDER[t]})</b> = count(${ORDER[f]} → ${ORDER[t]}) / N(${ORDER[f]}) = ${C[f][t]} / ${n}${n?` = <b>${f2(C[f][t]/n)}</b>`:"  → "+ORDER[f]+" is never followed by a letter, so this row is all 0"}\n\n${n?`${ORDER[f]} is followed by a letter ${n} times, ${C[f][t]} of them by ${ORDER[t]}.`:""}`;}
+  else $("cellTxt").textContent="Click a cell to see how it was calculated. Hover a cell for the fraction.";
+  drawGraph($("g4"),[...ORDER],[[90,90],[330,90],[90,290],[330,290]],P,[...ORDER].map(b=>COL[b]),{cx:210,cy:190});
+  const v=verdict(P,[...ORDER]);
+  let extra="";if(v.cls==="no"){const why=[...ORDER].filter((b,i)=>C[i].reduce((x,y)=>x+y,0)===0).map(b=>S.includes(b)?`${b} appears only as the last letter, so nothing comes after it`:`${b} never appears in S`);extra=` This happens with short sequences: ${why.join("; ")}. A longer sequence would fill ${why.length>1?"these rows":"this row"}.`;}
+  $("v4").innerHTML=vHTML({...v,d:v.d+extra});
+  return v;
+}
+function stop(){if(timer){clearInterval(timer);timer=null;$("play").textContent="▶ Play";}}
+function go(n){stop();cur=Math.max(0,Math.min(steps.length,n));renderCount();}
+$("play").onclick=()=>{if(timer){stop();return;}if(cur>=steps.length)cur=0;$("play").textContent="⏸ Pause";timer=setInterval(()=>{if(cur>=steps.length){stop();return;}cur++;renderCount();},800);};
+$("prev").onclick=()=>go(cur-1);$("next").onclick=()=>go(cur+1);$("all").onclick=()=>go(steps.length);$("reset").onclick=()=>go(0);
+$("step").oninput=e=>go(+e.target.value);
+$("pTab").addEventListener("click",e=>{const td=e.target.closest("td.cell");if(!td)return;const f=+td.dataset.f,t=+td.dataset.t;pick=pick&&pick[0]===f&&pick[1]===t?null:[f,t];renderProb();});
+
+const EX=[
+  {name:"Machine 1",P:[[0,1],[0,0]],note:"A always goes to B. B has no way out."},
+  {name:"Machine 2",P:[[0,1],[1,0]],note:"A always goes to B, B always goes back to A."},
+  {name:"Machine 3",P:[[0,1],[.5,.5]],note:"A always goes to B. From B: stay or go back, 50/50."},
+  {name:"Machine 4",P:[[.5,.5],[.5,.5]],note:"From every state: stay or switch, 50/50."}];
+$("ex").innerHTML=EX.map((e,i)=>{const v=verdict(e.P,["A","B"]),s=rowCheck(e.P);return `<div class="exc"><h3>${e.name}</h3><svg class="g" id="ex${i}" viewBox="0 0 320 170"></svg><p class="small muted">${e.note}</p><div class="tw"><table class="m"><tr><th class="c"></th><th>A</th><th>B</th><th class="c">sum</th></tr>${e.P.map((r,k)=>`<tr><th>${"AB"[k]}</th>${r.map(x=>`<td>${f2(x)}</td>`).join("")}<td class="sum ${Math.abs(s[k]-1)<1e-9?"ok":"bad"}">${f2(s[k])}</td></tr>`).join("")}</table></div>${vHTML(v)}</div>`;}).join("");
+EX.forEach((e,i)=>drawGraph($("ex"+i),["A","B"],[[90,95],[230,95]],e.P,["#1f5fbf","#1e8a4c"],{R:24,cx:160,cy:95}));
+
+const ST=["A","B","C"],POS3=[[210,80],[90,280],[330,280]],COL3=["#1f5fbf","#1e8a4c","#b26b00"];
+const DEF3=[[.2,.5,.3],[.4,.1,.5],[.6,.4,0]];
+const BOARD3=[[.33,.33,.34],[0,0,1],[.5,.5,0]];
+let P3=DEF3.map(r=>r.slice());
+function buildM3(){let h=`<tr><th class="c">from \\ to</th>${ST.map(s=>`<th>${s}</th>`).join("")}<th class="c">row sum</th></tr>`;
+  P3.forEach((r,i)=>{h+=`<tr><th>${ST[i]}</th>${r.map((v,j)=>`<td><input type="number" step="0.05" min="0" max="1" data-i="${i}" data-j="${j}" value="${f2(v)}" aria-label="P(${ST[i]} to ${ST[j]})"></td>`).join("")}<td class="sum" id="s3${i}"></td></tr>`;});
+  $("m3").innerHTML=h;update3();}
+function update3(){const s=rowCheck(P3);s.forEach((v,i)=>{const ok=Math.abs(v-1)<1e-9,el=$("s3"+i);el.className="sum "+(ok?"ok":"bad");el.textContent=`${f2(Math.round(v*1e9)/1e9)} ${ok?"✓":"✗"}`;});
+  drawGraph($("g3"),ST,POS3,P3,COL3,{cx:210,cy:213});const v=verdict(P3,ST);$("v3").innerHTML=vHTML(v);$("run").disabled=$("run1k").disabled=v.cls==="no";return v;}
+$("m3").addEventListener("input",e=>{const t=e.target;if(!t.dataset.i)return;const v=parseFloat(t.value);P3[+t.dataset.i][+t.dataset.j]=isFinite(v)?v:0;update3();});
+$("n3").onclick=()=>{P3=P3.map(r=>{const s=r.reduce((a,b)=>a+Math.max(0,b),0);return s>0?r.map(v=>Math.round(Math.max(0,v)/s*100)/100):[1/3,1/3,1/3].map(x=>Math.round(x*100)/100);});P3=P3.map(r=>{const d=Math.round((1-r.reduce((a,b)=>a+b,0))*100)/100;const k=r.indexOf(Math.max(...r));r[k]=Math.round((r[k]+d)*100)/100;return r;});buildM3();};
+$("r3").onclick=()=>{P3=ST.map(()=>{let a=[Math.random(),Math.random(),Math.random()].map(x=>Math.round(x*20)),s=a.reduce((x,y)=>x+y,0)||1;let r=a.map(x=>Math.round(x/s*100)/100);const d=Math.round((1-r.reduce((x,y)=>x+y,0))*100)/100;r[0]=Math.round((r[0]+d)*100)/100;return r;});buildM3();};
+$("d3").onclick=()=>{P3=DEF3.map(r=>r.slice());buildM3();};
+$("bd3").onclick=()=>{P3=BOARD3.map(r=>r.slice());buildM3();};
+function walk(n,show){let s=0,path=[0];for(let k=1;k<n;k++){const r=Math.random();let acc=0,nx=2;for(let j=0;j<3;j++){acc+=P3[s][j];if(r<acc){nx=j;break;}}s=nx;path.push(s);}
+  const cnt=[0,0,0],tr=ST.map(()=>[0,0,0]);path.forEach((x,k)=>{cnt[x]++;if(k)tr[path[k-1]][x]++;});
+  $("walk").innerHTML=(show?path:path.slice(0,120)).map(x=>`<span style="color:${COL3[x]}">${ST[x]}</span>`).join("")+(path.length>120&&!show?` <span class="muted small" style="letter-spacing:0">… (${n.toLocaleString("en-US")} steps)</span>`:"");
+  $("bars").innerHTML=ST.map((st,i)=>`<div class="bar"><b style="color:${COL3[i]}">${st}</b><div class="tr"><div class="fl" style="width:${cnt[i]/n*100}%;background:${COL3[i]}"></div></div><span class="v">${cnt[i]} times · ${(cnt[i]/n*100).toFixed(1)}%</span></div>`).join("");
+  const est=tr.map(r=>{const t=r.reduce((a,b)=>a+b,0);return r.map(v=>t?v/t:0);});
+  $("walkNote").innerHTML=`Each run is different, because every next state is drawn at random from the row of the current state. Counting the jumps of this run back gives P(A→A, A→B, A→C) ≈ ${est[0].map(x=>x.toFixed(2)).join(", ")} (you typed ${P3[0].map(f2).join(", ")}). The longer the run, the closer they get. This is exactly what I did with S in step 2: count the jumps to estimate the probabilities.`;}
+$("run").onclick=()=>{const n=Math.max(5,Math.min(5000,parseInt($("nSteps").value,10)||30));walk(n,n<=120);};
+$("run1k").onclick=()=>walk(5000,false);
+
+function calc(){stop();const raw=$("sIn").value.toUpperCase().replace(/\s+/g,"");
+  if(/B/.test(raw)&&!/[^ATGCB]/.test(raw)){$("msg").className="msg err";$("msg").textContent="Here only A, T, G, C are counted. To count B as a 5th symbol (absorbing state, 5 × 5 matrices), use section 8 below. Or press “Fill the B's” to replace each B with a random letter.";$("res").hidden=true;return;}
+  if(/[^ATGC]/.test(raw)){$("msg").className="msg err";$("msg").textContent="Only the letters A, T, G, C are allowed.";$("res").hidden=true;return;}
+  if(raw.length<10||raw.length>15){$("msg").className="msg err";$("msg").textContent=`The sequence must have 10 to 15 letters (it has ${raw.length}).`;$("res").hidden=true;return;}
+  S=raw;$("sIn").value=S;$("res").hidden=false;pick=null;count();cur=0;
+  $("msg").className="msg ok";$("msg").textContent=`✓ ${S.length} letters → ${steps.length} transitions.`;
+  $("countLead").textContent=`S = ${S}. Go through S from left to right and look at every pair of neighbouring letters. The rows are the letter I'm at (from), the columns are the next letter (to). The order A, T, G, C is the same as on the board.`;
+  $("step").max=steps.length;renderCount();const v=renderProb();
+  const v3=update3();
+  $("answer").innerHTML=`<b>S = ${S}: ${steps.length} transitions → ${v.cls==="yes"?"the 4 × 4 matrix is stochastic":v.cls==="mid"?"rows add to 1, but no randomness":"the 4 × 4 matrix is not stochastic"}</b><span>${v.cls==="yes"?"Every row adds up to 1, so S can be read as a random machine jumping between A, T, G, C.":"At least one row does not add up to 1, because that letter is never followed by another one in S."} Of the board machines, 3 and 4 are stochastic with real randomness, machine 2 adds up to 1 but is fixed, and machine 1 fails. My 3-state machine: ${v3.t.toLowerCase()}.</span>`;}
+$("calc").onclick=calc;
+$("sIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();calc();}});
+$("board").onclick=()=>{$("sIn").value=BOARD;calc();};
+$("board2").onclick=()=>{$("sIn").value="ATGCTATGGA";calc();};
+$("fillB").onclick=()=>{let v=$("sIn").value.toUpperCase().replace(/\s+/g,"");if(!/B/.test(v))v="ATGCTATGGABBBBB";$("sIn").value=v.replace(/B/g,()=>ORDER[Math.floor(Math.random()*4)]);calc();};
+$("rand").onclick=()=>{const n=10+Math.floor(Math.random()*6);$("sIn").value=Array.from({length:n},()=>ORDER[Math.floor(Math.random()*4)]).join("");calc();};
+
+const S4=["A","B","C","D"],POS4=[[90,90],[330,90],[90,290],[330,290]],COL4=["#1f5fbf","#1e8a4c","#b26b00","#c0392b"];
+const BOARD4=[[.6,.2,.2,0],[0,.2,.8,0],[.5,0,0,.5],[.5,.5,0,0]];
+let PM=BOARD4.map(r=>r.slice()),pi0=[1,0,0,0],startLbl="A";
+let chartMode="bars",show4=[true,true,true,true];
+function buildM4(){let h=`<tr><th class="c">from \\ to</th>${S4.map(s=>`<th>${s}</th>`).join("")}<th class="c">row sum</th><th class="c">arrows out</th></tr>`;
+  PM.forEach((r,i)=>{h+=`<tr><th>${S4[i]}</th>${r.map((v,j)=>`<td><input type="number" step="0.1" min="0" max="1" data-i="${i}" data-j="${j}" value="${f2(v)}" aria-label="P(${S4[i]} to ${S4[j]})"></td>`).join("")}<td class="sum" id="s4${i}"></td><td class="sum" id="o4${i}"></td></tr>`;});
+  $("m4").innerHTML=h;update4();}
+function update4(){const s=rowCheck(PM);let three=[];s.forEach((v,i)=>{const ok=Math.abs(v-1)<1e-9,el=$("s4"+i);el.className="sum "+(ok?"ok":"bad");el.textContent=`${f2(Math.round(v*1e9)/1e9)} ${ok?"✓":"✗"}`;const k=PM[i].filter(x=>x>0).length;$("o4"+i).textContent=k;$("o4"+i).style.fontWeight=k===3?"700":"400";$("o4"+i).style.color=k===3?"var(--green)":"inherit";if(k===3)three.push(S4[i]);});
+  $("out4").innerHTML=three.length?`✓ ${three.join(", ")} ${three.length>1?"have":"has"} exactly 3 arrows going out.`:`<span style="color:var(--red)">No state has exactly 3 arrows going out yet.</span>`;
+  drawGraph($("g44"),S4,POS4,PM,COL4,{cx:210,cy:190,lt:.36});const v=verdict(PM,S4);$("v44").innerHTML=vHTML(v);markov();return v;}
+$("m4").addEventListener("input",e=>{const t=e.target;if(!t.dataset.i)return;const v=parseFloat(t.value);PM[+t.dataset.i][+t.dataset.j]=isFinite(v)?v:0;update4();});
+function splitTenths(k){const cuts=new Set();while(cuts.size<k-1)cuts.add(1+Math.floor(Math.random()*9));const c=[0,...[...cuts].sort((a,b)=>a-b),10];return c.slice(1).map((x,i)=>(x-c[i])/10);}
+function randRow(k){const pos=[0,1,2,3].sort(()=>Math.random()-.5).slice(0,k),r=[0,0,0,0],parts=splitTenths(k);pos.forEach((p,i)=>r[p]=parts[i]);return r;}
+$("r4").onclick=()=>{const three=Math.floor(Math.random()*4);PM=S4.map((_,i)=>randRow(i===three?3:1+Math.floor(Math.random()*4)));buildM4();};
+$("b4").onclick=()=>{PM=BOARD4.map(r=>r.slice());buildM4();};
+$("fromS").onclick=()=>{PM=P4();buildM4();$("mkMsg").className="msg ok";$("mkMsg").textContent=`Using P from S = ${S} (A = A, B = T, C = G, D = C).`;};
+$("useP").onclick=()=>{$("fromS").click();$("m4").closest("section").scrollIntoView({behavior:"smooth",block:"start"});};
+$("z4").onclick=()=>{PM=S4.map(()=>[0,0,0,0]);buildM4();};
+$("n4").onclick=()=>{PM=PM.map(r=>{const s=r.reduce((a,b)=>a+Math.max(0,b),0);if(!(s>0))return [.25,.25,.25,.25];const q=r.map(v=>Math.round(Math.max(0,v)/s*100)/100),d=Math.round((1-q.reduce((a,b)=>a+b,0))*100)/100,k=q.indexOf(Math.max(...q));q[k]=Math.round((q[k]+d)*100)/100;return q;});buildM4();};
+const f4=x=>(Math.abs(x)<5e-10?0:x).toFixed(4);
+function markov(){
+  const v=verdict(PM,S4),N=Math.max(1,Math.min(60,parseInt($("nMax").value,10)||10));
+  if(v.cls==="no"){$("mkMsg").className="msg err";$("mkMsg").textContent="The matrix in step 6 is not stochastic yet, so the probabilities would not add up to 1. Fix the rows first.";}else{$("mkMsg").className="msg";$("mkMsg").textContent="";}
+  const V=[pi0.slice()];for(let n=1;n<=N;n++){const p=V[n-1],q=[0,0,0,0];for(let j=0;j<4;j++)for(let i=0;i<4;i++)q[j]+=p[i]*PM[i][j];V.push(q);}
+  $("mkTab").innerHTML=`<tr><th class="c">step n</th>${S4.map((s,i)=>`<th style="color:${COL4[i]}">P(${s})</th>`).join("")}<th class="c">sum</th></tr>`+V.map((r,n)=>`<tr><th>${n}</th>${r.map(x=>`<td style="background:rgba(31,95,191,${(x*.35).toFixed(3)})">${f4(x)}</td>`).join("")}<td class="sum ${Math.abs(r.reduce((a,b)=>a+b,0)-1)<1e-6?"ok":"bad"}">${f4(r.reduce((a,b)=>a+b,0))}</td></tr>`).join("");
+  const W=900,H=330,L=64,R=84,T=16,B=56,slot=(W-L-R)/(N+1),X=n=>L+slot*(n+.5),Y=p=>T+(1-p)*(H-T-B),on=[0,1,2,3].filter(j=>show4[j]);
+  let g="";for(let k=0;k<=4;k++){const p=k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(p)}" y2="${Y(p)}" stroke="#dde4ee"/><text x="${L-8}" y="${Y(p)+4}" text-anchor="end" font-size="12" fill="#5d6b7a" font-family="Roboto">${p}</text>`;}
+  g+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9aa6b5"/>`;
+  const xs=N<=20?1:N<=40?2:5;for(let n=0;n<=N;n+=xs)g+=`<text x="${X(n)}" y="${Y(0)+18}" text-anchor="middle" font-size="12" fill="#5d6b7a" font-family="Roboto">${n}</text>`;
+  g+=`<text x="${(L+W-R)/2}" y="${H-8}" text-anchor="middle" font-size="13" fill="#16202c" font-family="Roboto">step n (discrete: 0, 1, 2, …)</text><text transform="translate(16 ${(T+Y(0))/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#16202c" font-family="Roboto">probability of the state</text>`;
+  if(chartMode==="bars"){const bw=Math.max(1.5,slot*.8/Math.max(1,on.length));V.forEach((r,n)=>on.forEach((j,k)=>{const x=X(n)-slot*.4+k*bw,y=Y(r[j]);g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw-(bw>4?1:0)).toFixed(1)}" height="${(Y(0)-y).toFixed(1)}" fill="${COL4[j]}"><title>step ${n}: P(${S4[j]}) = ${f4(r[j])}</title></rect>`;}));}
+  else on.forEach(j=>{if(chartMode==="lines")g+=`<polyline fill="none" stroke="${COL4[j]}" stroke-width="2.4" points="${V.map((r,n)=>`${X(n).toFixed(1)},${Y(r[j]).toFixed(1)}`).join(" ")}"/>`;
+    V.forEach((r,n)=>{if(chartMode==="stems")g+=`<line x1="${X(n)}" x2="${X(n)}" y1="${Y(0)}" y2="${Y(r[j])}" stroke="${COL4[j]}" stroke-width="1.2" opacity=".55"/>`;g+=`<circle cx="${X(n)}" cy="${Y(r[j])}" r="${N<=30?3.5:2.2}" fill="${COL4[j]}"><title>step ${n}: P(${S4[j]}) = ${f4(r[j])}</title></circle>`;});});
+  const ends=on.map(j=>({j,y:Y(V[N][j])})).sort((a,b)=>a.y-b.y);for(let k=1;k<ends.length;k++)if(ends[k].y-ends[k-1].y<15)ends[k].y=ends[k-1].y+15;
+  ends.forEach(({j,y})=>{g+=`<text x="${W-R+6}" y="${y+4}" font-size="12" font-weight="700" fill="${COL4[j]}" font-family="Roboto">${S4[j]} ${V[N][j].toFixed(3)}</text>`;});
+  $("mkChart").innerHTML=g;
+  let lim=V.slice();for(let k=0;k<400;k++){const p=lim[lim.length-1],q=[0,0,0,0];for(let j=0;j<4;j++)for(let i=0;i<4;i++)q[j]+=p[i]*PM[i][j];lim.push(q);}
+  const fin=lim[lim.length-1],conv=Math.max(...fin.map((x,j)=>Math.abs(x-lim[lim.length-2][j])))<1e-6;
+  $("sm4").innerHTML=S4.map((s,j)=>{const w=440,h=210,l=42,r=12,tp=20,bt=30,ys=V.map(x=>x[j]),mx=Math.min(1,Math.max(.2,Math.ceil(Math.max(...ys,conv?fin[j]:0)*5+.2)/5)),
+      xx=n=>l+(N?n/N:0)*(w-l-r),yy=p=>tp+(1-p/mx)*(h-tp-bt),stepT=N<=12?1:N<=30?5:10;
+    let o="";for(let k=0;k<=4;k++){const p=mx*k/4;o+=`<line x1="${l}" x2="${w-r}" y1="${yy(p)}" y2="${yy(p)}" stroke="#e6ebf2"/><text x="${l-6}" y="${yy(p)+4}" text-anchor="end" font-size="11" fill="#5d6b7a" font-family="Roboto">${+p.toFixed(2)}</text>`;}
+    for(let n=0;n<=N;n+=stepT)o+=`<text x="${xx(n)}" y="${h-10}" text-anchor="middle" font-size="11" fill="#5d6b7a" font-family="Roboto">${n}</text>`;
+    if(conv)o+=`<line x1="${l}" x2="${w-r}" y1="${yy(fin[j])}" y2="${yy(fin[j])}" stroke="${COL4[j]}" stroke-dasharray="5 4" opacity=".55"/>`;
+    o+=`<polyline fill="none" stroke="${COL4[j]}" stroke-width="1.2" opacity=".45" points="${ys.map((y,n)=>`${xx(n).toFixed(1)},${yy(y).toFixed(1)}`).join(" ")}"/>`;
+    ys.forEach((y,n)=>{if(N<=40)o+=`<line x1="${xx(n)}" x2="${xx(n)}" y1="${yy(0)}" y2="${yy(y)}" stroke="${COL4[j]}" stroke-width="1.4" opacity=".35"/>`;o+=`<circle cx="${xx(n)}" cy="${yy(y)}" r="${N<=30?3.6:2.4}" fill="${COL4[j]}"><title>n = ${n}: P(${s}) = ${f4(y)}</title></circle>`;});
+    if(N<=12)ys.forEach((y,n)=>{o+=`<text x="${xx(n)}" y="${yy(y)-8}" text-anchor="middle" font-size="10" fill="#16202c" font-family="Roboto Mono">${(+y.toFixed(2)).toString()}</text>`;});
+    return `<div class="smc"><h4 style="color:${COL4[j]}">P(${s}) after n steps<span>π${N}(${s}) = ${f4(ys[N])}${conv?` → ${fin[j].toFixed(3)}`:""}</span></h4><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Probability of ${s} at each step">${o}</svg></div>`;}).join("");
+  const st=$("mkStep");st.max=N;if(+st.value>N)st.value=N;explainStep(V,+st.value);
+  const diff=Math.max(...V[N].map((x,j)=>Math.abs(x-V[N-1][j])));
+  $("mkNote").innerHTML=v.cls==="no"?"":vHTML(diff<1e-4?{cls:"yes",t:`After ${N} steps the vector stops changing: about (${V[N].map(x=>x.toFixed(3)).join(", ")})`,d:"This is the long-run (stationary) behaviour: the machine spends about these fractions of its time in A, B, C, D. Try another start state. When every state can be reached from every other one (like in the board example), it ends at the same numbers."}:{cls:"mid",t:`After ${N} steps: (${V[N].map(x=>x.toFixed(3)).join(", ")})`,d:`The vector still changes (by up to ${diff.toFixed(4)} per step). Increase n to see where it settles.`});
+}
+function explainStep(V,n){const p=V[n-1],q=V[n];
+  $("mkTxt").innerHTML=`<b>Step ${n-1} → ${n}</b>   π${n-1} = (${p.map(f4).join(", ")})\n\n`+S4.map((s,j)=>`P${n}(${s}) = ${S4.map((r,i)=>`${f4(p[i])}·${f2(PM[i][j])}`).join(" + ")}\n      = <b>${f4(q[j])}</b>`).join("\n")+`\n\nπ${n} = (${q.map(f4).join(", ")})   sum = ${f4(q.reduce((a,b)=>a+b,0))}`;}
+$("mkStep").oninput=()=>markov();
+document.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{chartMode=b.dataset.cm;document.querySelectorAll("[data-cm]").forEach(x=>x.classList.toggle("on",x===b));markov();});
+document.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>{const j=+b.dataset.sh;if(show4.filter(Boolean).length===1&&show4[j])return;show4[j]=!show4[j];b.classList.toggle("on",show4[j]);markov();});
+$("nMax").addEventListener("input",()=>markov());
+document.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>{const s=b.dataset.start;pi0=s==="u"?[.25,.25,.25,.25]:[0,1,2,3].map(i=>i===+s?1:0);$("v0").value=pi0.join(", ");document.querySelectorAll("[data-start]").forEach(x=>x.classList.toggle("on",x===b));$("mkStep").value=1;markov();});
+$("v0go").onclick=()=>{const a=$("v0").value.split(/[,;\s]+/).filter(Boolean).map(Number);if(a.length!==4||a.some(x=>!isFinite(x)||x<0)||Math.abs(a.reduce((x,y)=>x+y,0)-1)>1e-6){$("mkMsg").className="msg err";$("mkMsg").textContent="π₀ needs 4 numbers ≥ 0 that add up to 1, for example 0.5, 0.5, 0, 0.";return;}pi0=a;document.querySelectorAll("[data-start]").forEach(x=>x.classList.remove("on"));markov();};
+$("v0").addEventListener("keydown",e=>{if(e.key==="Enter")$("v0go").click();});
+buildM4();
+buildM3();$("sIn").value=BOARD;calc();
+}
+</script>
+<script>
+(function(){
+const f2=x=>Number.isInteger(x)?String(x):(Math.round(x*100)/100).toFixed(2).replace(/0$/,"").replace(/\.$/,"");
+function drawGraph(svg,states,pos,P,colors,opt={}){
+  const R=opt.R||26,cx=opt.cx||210,cy=opt.cy||190,mk=svg.id+"ar";
+  let o=`<defs><marker id="${mk}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>`,labels="";
+  const n=states.length;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const p=P[i][j];if(!(p>0))continue;const w=(1.2+p*3.2).toFixed(2),tt=`<title>${states[i]} → ${states[j]}: ${f2(p)}</title>`;
+    if(i===j){const [x,y]=pos[i],dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,a=Math.atan2(uy,ux),a1=a-.5,a2=a+.5,k=3;
+      const sx=x+R*Math.cos(a1),sy=y+R*Math.sin(a1),ex=x+R*Math.cos(a2),ey=y+R*Math.sin(a2),c1x=x+R*k*Math.cos(a1-.3),c1y=y+R*k*Math.sin(a1-.3),c2x=x+R*k*Math.cos(a2+.3),c2y=y+R*k*Math.sin(a2+.3);
+      o+=`<path d="M${sx},${sy} C${c1x},${c1y} ${c2x},${c2y} ${ex},${ey}" fill="none" stroke="#334" stroke-width="${w}" marker-end="url(#${mk})">${tt}</path>`;
+      labels+=lbl(x+ux*R*2.75,y+uy*R*2.75,f2(p));continue;}
+    const [x1,y1]=pos[i],[x2,y2]=pos[j],dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,nx=-uy,ny=ux,both=P[j][i]>0,bend=both?28:10;
+    const sx=x1+ux*R+nx*(both?8:0),sy=y1+uy*R+ny*(both?8:0),ex=x2-ux*(R+4)+nx*(both?8:0),ey=y2-uy*(R+4)+ny*(both?8:0),mx=(x1+x2)/2+nx*bend,my=(y1+y2)/2+ny*bend;
+    o+=`<path d="M${sx},${sy} Q${mx},${my} ${ex},${ey}" fill="none" stroke="#334" stroke-width="${w}" marker-end="url(#${mk})">${tt}</path>`;
+    const q=opt.lt||.5,bx=(1-q)*(1-q)*sx+2*(1-q)*q*mx+q*q*ex,by=(1-q)*(1-q)*sy+2*(1-q)*q*my+q*q*ey;
+    labels+=lbl(bx+nx*12,by+ny*12,f2(p));}
+  for(let i=0;i<n;i++){const [x,y]=pos[i];o+=`<g class="node"><circle cx="${x}" cy="${y}" r="${R}" fill="${colors[i]}"/><text x="${x}" y="${y+6}" text-anchor="middle">${states[i]}</text></g>`;}
+  svg.innerHTML=o+labels;
+  function lbl(x,y,t){const w=t.length*7.6+8;return `<g><rect x="${x-w/2}" y="${y-10}" width="${w}" height="18" rx="5" fill="#fff" stroke="#dde4ee"/><text class="lbl" x="${x}" y="${y+3.5}" text-anchor="middle" fill="#16202c">${t}</text></g>`;}
+}
+function rowCheck(P){return P.map(r=>r.reduce((a,b)=>a+b,0));}
+function verdict(P,states){
+  const sums=rowCheck(P),bad=sums.map((s,i)=>Math.abs(s-1)>1e-9?i:-1).filter(i=>i>=0),neg=P.some(r=>r.some(v=>v<0||v>1||!isFinite(v)));
+  const random=P.some(r=>r.some(v=>v>1e-12&&v<1-1e-12));
+  if(neg)return {cls:"no",t:"Not stochastic",d:"Every probability has to be between 0 and 1."};
+  if(bad.length){const dead=bad.filter(i=>sums[i]===0);return {cls:"no",t:"Not stochastic",d:`Row${bad.length>1?"s":""} ${bad.map(i=>states[i]).join(", ")} ${bad.length>1?"add":"adds"} up to ${bad.map(i=>f2(sums[i])).join(", ")}, not 1.${dead.length?` From ${dead.map(i=>states[i]).join(", ")} there is no way out: the machine gets stuck there.`:""}`};}
+  if(!random)return {cls:"mid",t:"Rows add up to 1, but there is no randomness",d:"Every probability is 0 or 1, so the next state is always fixed. The matrix passes the math rule, but the machine behaves in a fully predictable (deterministic) way."};
+  return {cls:"yes",t:"Stochastic",d:"Every row adds up to 1 and at least one state has a real choice (a probability between 0 and 1). The next state is picked by chance."};
+}
+const vHTML=v=>`<div class="verdict ${v.cls}"><b>${v.t}</b><span>${v.d}</span></div>`;
+
+const f4=x=>(Math.abs(x)<5e-10?0:x).toFixed(4);
+const $=id=>document.getElementById(id);
+if(!document.querySelector(".sm4-css")){const st=document.createElement("style");st.className="sm4-css";st.textContent=".sm4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:700px){.sm4{grid-template-columns:1fr}}.smc{border:1px solid var(--line);border-radius:12px;padding:12px 12px 6px}.smc h4{margin:0 0 2px;font-size:15px;font-weight:500;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.smc h4 span{font:400 13px \"Roboto Mono\",monospace;color:var(--muted)}.smc svg{width:100%;height:auto;display:block}";document.head.appendChild(st);}
+const host=document.getElementById("answer");
+const wrap=document.createElement("div");wrap.innerHTML="<section class=\"card\" id=\"sec8\">\n  <h2><span class=\"n\">8.</span>Absorbing state: 5 symbols (A, T, G, C, B)</h2>\n  <p>S\u2082 on the board ends with BBBBB. B is not DNA here, it's just a 5th symbol, so the matrices become 5 \u00d7 5 (A, T, G, C, B). From B the only thing that ever follows is B again, so P(B \u2192 B) = 1. A state like that is an <b>absorbing state</b>: the machine can go in, but it can never get out.</p>\n  <label class=\"small muted\" for=\"s8In\">Sequence (letters A, T, G, C, B)</label>\n  <textarea id=\"s8In\" spellcheck=\"false\" maxlength=\"60\" rows=\"1\"></textarea>\n  <div class=\"btns\"><button class=\"primary\" id=\"s8calc\">Calculate</button><button id=\"s8board\">Board S\u2082 = ATGCTATGGABBBBB</button></div>\n  <div class=\"msg\" id=\"s8msg\" aria-live=\"polite\"></div>\n  <div id=\"s8res\" style=\"display:flex;flex-direction:column;gap:14px\">\n    <h3>1. Count each transition</h3>\n    <div class=\"seq\" id=\"s8seq\"></div>\n    <input type=\"range\" id=\"s8step\" min=\"0\" max=\"0\" value=\"0\" aria-label=\"Step\">\n    <div class=\"btns\"><button class=\"primary\" id=\"s8play\">\u25b6 Play</button><button id=\"s8prev\">\u2190 Previous</button><button id=\"s8next\">Next \u2192</button><button id=\"s8all\">Show all</button><button id=\"s8reset\">Start over</button></div>\n    <div class=\"two\"><div class=\"tw\"><table class=\"m\" id=\"s8N\"></table></div><div class=\"explain\" id=\"s8stepTxt\" aria-live=\"polite\"></div></div>\n    <h3>2. Transition probabilities, p\u1d62,\u2c7c = N\u1d62,\u2c7c / \u03a3\u2096 N\u1d62,\u2096</h3>\n    <div class=\"two\">\n      <div style=\"display:flex;flex-direction:column;gap:12px\"><div class=\"tw\"><table class=\"m\" id=\"s8P\"></table></div></div>\n      <svg class=\"g\" id=\"s8g\" viewBox=\"0 0 420 400\" role=\"img\" aria-label=\"State diagram with 5 states\"></svg>\n    </div>\n    <div class=\"explain\" id=\"s8rows\"></div>\n    <div id=\"s8v\"></div>\n    <h3>3. Markov chain: where is the machine after n steps?</h3>\n    <div class=\"formula\">\u03c0\u2080 = start vector with 5 components (A, T, G, C, B); start in A \u2192 (1, 0, 0, 0, 0)\n\u03c0\u2099\u208a\u2081 = \u03c0\u2099 \u00b7 P        \u03c0\u2099\u208a\u2081(j) = \u03a3\u1d62 \u03c0\u2099(i) \u00b7 P(i \u2192 j)</div>\n    <div class=\"btns\"><span class=\"small muted\">Start in:</span><span id=\"s8start\" class=\"btns\"></span><label class=\"small muted\" for=\"s8n\" style=\"margin-left:8px\">Steps n</label><input id=\"s8n\" type=\"number\" value=\"30\" min=\"1\" max=\"200\" style=\"width:84px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:15px 'Roboto Mono',monospace\"></div>\n    <svg id=\"s8chart\" viewBox=\"0 0 900 320\" style=\"width:100%;height:auto;display:block\" role=\"img\" aria-label=\"Probability of each state at every step\"></svg>\n    <h3>Trend of each component separately</h3>\n    <p class=\"small muted\">One chart per state. x = step n (discrete: 0, 1, 2, \u2026), y = the probability of being in that state after n steps. The dashed line is where it ends up in the long run: 1 for the absorbing state B, 0 for all the others.</p>\n    <div class=\"sm4\" id=\"s8sm\"></div>\n    <div class=\"tw\" style=\"max-height:320px;overflow-y:auto\"><table class=\"m\" id=\"s8tab\"></table></div>\n    <h3>One step in detail</h3>\n    <input type=\"range\" id=\"s8d\" min=\"1\" max=\"30\" value=\"1\" aria-label=\"Step to explain\">\n    <div class=\"explain\" id=\"s8dTxt\"></div>\n    <div id=\"s8note\"></div>\n  </div>\n</section>\n";
+host.parentNode.insertBefore(wrap.firstElementChild,host);
+
+const O8="ATGCB",COL8=["#1e8a4c","#c0392b","#b26b00","#1f5fbf","#7b3fb5"],POS8=[0,1,2,3,4].map(k=>{const a=-Math.PI/2+k*2*Math.PI/5;return [210+140*Math.cos(a),205+140*Math.sin(a)];});
+let s8="",st8=[],N8=null,cur8=0,tm8=null,start8=0;
+const z5=()=>[0,0,0,0,0];
+function cnt8(n){const c=O8.split("").map(z5);for(let k=0;k<n;k++){const [,f,t]=st8[k];c[f][t]++;}return c;}
+function P8(){return N8.map(r=>{const n=r.reduce((a,b)=>a+b,0);return r.map(v=>n?v/n:0);});}
+function stop8(){if(tm8){clearInterval(tm8);tm8=null;$("s8play").textContent="▶ Play";}}
+function rCount8(){const c=cnt8(cur8),last=cur8>0?st8[cur8-1]:null;
+  $("s8seq").innerHTML=[...s8].map((ch,k)=>{let cl="";if(last&&k===last[0])cl="f";else if(last&&k===last[0]+1)cl="t";else if(k<=(last?last[0]:-1))cl="done";return `<span class="${cl}" style="${cl?"":`color:${COL8[O8.indexOf(ch)]}`}">${ch}<i>${k+1}</i></span>`;}).join("");
+  let h=`<tr><th class="c">from \\ to</th>${[...O8].map((b,i)=>`<th style="color:${COL8[i]}">${b}</th>`).join("")}<th class="c">Σ row</th></tr>`;
+  for(let f=0;f<5;f++){const n=c[f].reduce((a,b)=>a+b,0);h+=`<tr><th style="color:${COL8[f]}">${O8[f]}</th>${c[f].map((v,t)=>`<td class="${last&&last[1]===f&&last[2]===t?"hit":""}">${v}</td>`).join("")}<td class="sum">${n}</td></tr>`;}
+  $("s8N").innerHTML=h;$("s8step").value=cur8;
+  $("s8stepTxt").innerHTML=cur8===0?`Press Play or Next. Each step takes one pair of neighbours and adds 1 to N[first][second].\n\nThe sequence has ${s8.length} letters, so there are ${s8.length} − 1 = ${st8.length} pairs.`
+    :`<b>Step ${cur8} of ${st8.length}</b>\nletters ${last[0]+1} and ${last[0]+2}: ${O8[last[1]]} → ${O8[last[2]]}\nN[${O8[last[1]]}][${O8[last[2]]}] = ${c[last[1]][last[2]]-1} + 1 = <b>${c[last[1]][last[2]]}</b>${cur8===st8.length?`\n\nDone: ${st8.length} transitions counted.`:""}`;}
+function go8(n){stop8();cur8=Math.max(0,Math.min(st8.length,n));rCount8();}
+function rProb8(){const P=P8(),sums=rowCheck(P);
+  let h=`<tr><th class="c">from \\ to</th>${[...O8].map((b,i)=>`<th style="color:${COL8[i]}">${b}</th>`).join("")}<th class="c">row sum</th></tr>`;
+  for(let f=0;f<5;f++){const n=N8[f].reduce((a,b)=>a+b,0);h+=`<tr><th style="color:${COL8[f]}">${O8[f]}</th>${P[f].map((v,t)=>`<td style="background:${v>0?`rgba(31,95,191,${.08+v*.5})`:"transparent"};color:${v>.6?"#fff":"inherit"}${f===t&&v===1?";box-shadow:inset 0 0 0 2px #7b3fb5":""}">${n?`<small style="display:block;font-size:11px;opacity:.8">${N8[f][t]}/${n}</small>${f2(v)}`:"0"}</td>`).join("")}<td class="sum ${Math.abs(sums[f]-1)<1e-9?"ok":"bad"}">${f2(Math.round(sums[f]*1e9)/1e9)} ${Math.abs(sums[f]-1)<1e-9?"✓":"✗"}</td></tr>`;}
+  $("s8P").innerHTML=h;
+  $("s8rows").innerHTML=[0,1,2,3,4].map(f=>{const n=N8[f].reduce((a,b)=>a+b,0);return `<b>Row ${O8[f]}</b>   Σ N = ${N8[f].join(" + ")} = ${n}\n`+(n?[0,1,2,3,4].filter(t=>N8[f][t]).map(t=>`  p(${O8[f]},${O8[t]}) = ${N8[f][t]}/${n} = ${f2(N8[f][t]/n)}`).join("\n")+`\n  all the other cells of this row are 0/${n} = 0`+(N8[f][f]===n?`\n  → p(${O8[f]},${O8[f]}) = 1: ${O8[f]} only goes back to itself, so it is an ABSORBING state`:""):`  ${O8[f]} is never followed by a letter, so the whole row is 0`);}).join("\n\n");
+  drawGraph($("s8g"),[...O8],POS8,P,COL8,{cx:210,cy:205,lt:.4});
+  const v=verdict(P,[...O8]),abs=[0,1,2,3,4].filter(i=>P[i][i]===1);
+  $("s8v").innerHTML=vHTML(v)+(abs.length?vHTML({cls:"mid",t:`Absorbing state: ${abs.map(i=>O8[i]).join(", ")}`,d:`P(${abs.map(i=>O8[i]+" → "+O8[i]).join(", ")}) = 1 and the rest of ${abs.length>1?"those rows is":"that row is"} 0. Once the machine gets there, it stays there forever. In the diagram ${abs.length>1?"these states have":"this state has"} only a loop going out.`}):"");
+  return {P,abs};}
+function chain8(){const {P,abs}={P:P8(),abs:[0,1,2,3,4].filter(i=>P8()[i][i]===1)},N=Math.max(1,Math.min(200,parseInt($("s8n").value,10)||30));
+  const V=[z5()];V[0][start8]=1;for(let n=1;n<=N;n++){const p=V[n-1],q=z5();for(let j=0;j<5;j++)for(let i=0;i<5;i++)q[j]+=p[i]*P[i][j];V.push(q);}
+  const show=V.length<=41?V.map((r,n)=>[r,n]):V.map((r,n)=>[r,n]).filter(([,n])=>n<=10||n%5===0||n===N);
+  $("s8tab").innerHTML=`<tr><th class="c">step n</th>${[...O8].map((s,i)=>`<th style="color:${COL8[i]}">P(${s})</th>`).join("")}<th class="c">sum</th></tr>`+show.map(([r,n])=>`<tr><th>${n}</th>${r.map(x=>`<td style="background:rgba(31,95,191,${(x*.35).toFixed(3)})">${f4(x)}</td>`).join("")}<td class="sum ok">${f4(r.reduce((a,b)=>a+b,0))}</td></tr>`).join("");
+  const W=900,H=320,L=60,R=90,T=14,B=50,X=n=>L+n/N*(W-L-R),Y=p=>T+(1-p)*(H-T-B);
+  let g="";for(let k=0;k<=4;k++){const p=k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(p)}" y2="${Y(p)}" stroke="#dde4ee"/><text x="${L-8}" y="${Y(p)+4}" text-anchor="end" font-size="12" fill="#5d6b7a" font-family="Roboto">${p}</text>`;}
+  const xs=N<=20?1:N<=50?5:N<=100?10:20;for(let n=0;n<=N;n+=xs)g+=`<text x="${X(n)}" y="${Y(0)+18}" text-anchor="middle" font-size="12" fill="#5d6b7a" font-family="Roboto">${n}</text>`;
+  g+=`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="#16202c" font-family="Roboto">step n (discrete)</text><text transform="translate(16 ${(T+Y(0))/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#16202c" font-family="Roboto">probability</text>`;
+  for(let j=0;j<5;j++){g+=`<polyline fill="none" stroke="${COL8[j]}" stroke-width="${j===4?3:2}" points="${V.map((r,n)=>`${X(n).toFixed(1)},${Y(r[j]).toFixed(1)}`).join(" ")}"/>`;if(N<=40)V.forEach((r,n)=>{g+=`<circle cx="${X(n)}" cy="${Y(r[j])}" r="3" fill="${COL8[j]}"><title>step ${n}: P(${O8[j]}) = ${f4(r[j])}</title></circle>`;});}
+  const ends=[0,1,2,3,4].map(j=>({j,y:Y(V[N][j])})).sort((a,b)=>a.y-b.y);for(let k=1;k<5;k++)if(ends[k].y-ends[k-1].y<15)ends[k].y=ends[k-1].y+15;
+  ends.forEach(({j,y})=>{g+=`<text x="${W-R+6}" y="${y+4}" font-size="12" font-weight="700" fill="${COL8[j]}" font-family="Roboto">${O8[j]} ${V[N][j].toFixed(3)}</text>`;});
+  $("s8chart").innerHTML=g;
+  let lim=V.slice();for(let k=0;k<600;k++){const p=lim[lim.length-1],q=z5();for(let jj=0;jj<5;jj++)for(let i=0;i<5;i++)q[jj]+=p[i]*P[i][jj];lim.push(q);}
+  const fin=lim[lim.length-1],conv=Math.max(...fin.map((x,k)=>Math.abs(x-lim[lim.length-2][k])))<1e-6;
+  $("s8sm").innerHTML=[...O8].map((s,j)=>{const w=440,h=210,l=42,r=12,tp=20,bt=30,ys=V.map(x=>x[j]),mx=Math.min(1,Math.max(.2,Math.ceil(Math.max(...ys,conv?fin[j]:0)*5+.2)/5)),
+      xx=n=>l+(N?n/N:0)*(w-l-r),yy=p=>tp+(1-p/mx)*(h-tp-bt),stepT=N<=12?1:N<=30?5:N<=100?10:20;
+    let o="";for(let k=0;k<=4;k++){const p=mx*k/4;o+=`<line x1="${l}" x2="${w-r}" y1="${yy(p)}" y2="${yy(p)}" stroke="#e6ebf2"/><text x="${l-6}" y="${yy(p)+4}" text-anchor="end" font-size="11" fill="#5d6b7a" font-family="Roboto">${+p.toFixed(2)}</text>`;}
+    for(let n=0;n<=N;n+=stepT)o+=`<text x="${xx(n)}" y="${h-10}" text-anchor="middle" font-size="11" fill="#5d6b7a" font-family="Roboto">${n}</text>`;
+    if(conv)o+=`<line x1="${l}" x2="${w-r}" y1="${yy(fin[j])}" y2="${yy(fin[j])}" stroke="${COL8[j]}" stroke-dasharray="5 4" opacity=".55"/>`;
+    o+=`<polyline fill="none" stroke="${COL8[j]}" stroke-width="1.2" opacity=".45" points="${ys.map((y,n)=>`${xx(n).toFixed(1)},${yy(y).toFixed(1)}`).join(" ")}"/>`;
+    ys.forEach((y,n)=>{if(N<=40)o+=`<line x1="${xx(n)}" x2="${xx(n)}" y1="${yy(0)}" y2="${yy(y)}" stroke="${COL8[j]}" stroke-width="1.4" opacity=".35"/>`;o+=`<circle cx="${xx(n)}" cy="${yy(y)}" r="${N<=30?3.4:2.2}" fill="${COL8[j]}"><title>n = ${n}: P(${s}) = ${f4(y)}</title></circle>`;});
+    if(N<=12)ys.forEach((y,n)=>{o+=`<text x="${xx(n)}" y="${yy(y)-8}" text-anchor="middle" font-size="10" fill="#16202c" font-family="Roboto Mono">${(+y.toFixed(2)).toString()}</text>`;});
+    return `<div class="smc"><h4 style="color:${COL8[j]}">P(${s}) after n steps${P[j][j]===1?" (absorbing)":""}<span>π${N}(${s}) = ${f4(ys[N])}${conv?` → ${fin[j].toFixed(3)}`:""}</span></h4><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Probability of ${s} at each step">${o}</svg></div>`;}).join("");
+  const sl=$("s8d");sl.max=N;if(+sl.value>N)sl.value=N;const dn=+sl.value,pv=V[dn-1],qv=V[dn];
+  $("s8dTxt").innerHTML=`<b>Step ${dn-1} → ${dn}</b>   π${dn-1} = (${pv.map(f4).join(", ")})\n\n`+[...O8].map((s,j)=>`P${dn}(${s}) = ${[...O8].map((r,i)=>`${f4(pv[i])}·${(()=>{const n=N8[i].reduce((x,y)=>x+y,0),c=N8[i][j];return !n||!c?"0":c===n?"1":`(${c}/${n})`;})()}`).join(" + ")}\n      = <b>${f4(qv[j])}</b>`).join("\n")+`\n\nπ${dn} = (${qv.map(f4).join(", ")})   sum = ${f4(qv.reduce((a,b)=>a+b,0))}`;
+  let note="";
+  if(abs.length===1&&!abs.includes(start8)){const a=abs[0],tr=[0,1,2,3,4].filter(i=>i!==a),Q=tr.map(i=>tr.map(j=>(i===j?1:0)-P[i][j]));
+    const M=Q.map((r,i)=>[...r,1]);let ok=true;for(let c=0;c<M.length;c++){let p=c;for(let r=c+1;r<M.length;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12){ok=false;break;}[M[c],M[p]]=[M[p],M[c]];for(let r=0;r<M.length;r++)if(r!==c){const k=M[r][c]/M[c][c];for(let q=c;q<=M.length;q++)M[r][q]-=k*M[c][q];}}
+    const t=ok?M.map((r,i)=>r[M.length]/r[i]):null,ti=tr.indexOf(start8);
+    note=vHTML({cls:"mid",t:`P(${O8[a]}) only goes up: after ${N} steps it is ${V[N][a].toFixed(3)}`,d:`Every other state slowly leaks into the absorbing state ${O8[a]}, and nothing ever comes back out. After enough steps P(${O8[a]}) → 1 and all the others → 0, so the long-run vector is (${[0,1,2,3,4].map(i=>i===a?1:0).join(", ")}).${t&&isFinite(t[ti])?` Starting from ${O8[start8]}, it takes on average <b>${t[ti].toFixed(2)} steps</b> to fall into ${O8[a]} (from ${tr.map((i,k)=>`${O8[i]}: ${t[k].toFixed(2)}`).join(", ")}).`:""}`});}
+  else if(abs.includes(start8))note=vHTML({cls:"mid",t:`Starting in ${O8[start8]}: the machine never moves`,d:`${O8[start8]} is absorbing, so the vector stays (${V[0].join(", ")}) at every step.`});
+  $("s8note").innerHTML=note;}
+function calc8(){stop8();const raw=$("s8In").value.toUpperCase().replace(/\s+/g,"");
+  if(/[^ATGCB]/.test(raw)){$("s8msg").className="msg err";$("s8msg").textContent="Only A, T, G, C and B are allowed here.";$("s8res").hidden=true;return;}
+  if(raw.length<2){$("s8msg").className="msg err";$("s8msg").textContent="Type at least 2 letters.";$("s8res").hidden=true;return;}
+  s8=raw;$("s8In").value=s8;$("s8res").hidden=false;st8=[];for(let k=0;k+1<s8.length;k++)st8.push([k,O8.indexOf(s8[k]),O8.indexOf(s8[k+1])]);N8=cnt8(st8.length);cur8=0;
+  $("s8msg").className="msg ok";$("s8msg").textContent=`✓ ${s8.length} letters → ${st8.length} transitions, 5 × 5 matrices (A, T, G, C, B).`;
+  $("s8step").max=st8.length;rCount8();rProb8();
+  $("s8start").innerHTML=[...O8].map((s,i)=>`<button data-s8="${i}" class="${i===start8?"on":""}">${s}</button>`).join("");chain8();}
+$("s8calc").onclick=calc8;$("s8In").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();calc8();}});
+$("s8board").onclick=()=>{$("s8In").value="ATGCTATGGABBBBB";start8=0;calc8();};
+$("s8play").onclick=()=>{if(tm8){stop8();return;}if(cur8>=st8.length)cur8=0;$("s8play").textContent="⏸ Pause";tm8=setInterval(()=>{if(cur8>=st8.length){stop8();return;}cur8++;rCount8();},800);};
+$("s8prev").onclick=()=>go8(cur8-1);$("s8next").onclick=()=>go8(cur8+1);$("s8all").onclick=()=>go8(st8.length);$("s8reset").onclick=()=>go8(0);$("s8step").oninput=e=>go8(+e.target.value);
+$("s8start").addEventListener("click",e=>{const b=e.target.closest("[data-s8]");if(!b)return;start8=+b.dataset.s8;document.querySelectorAll("[data-s8]").forEach(x=>x.classList.toggle("on",x===b));chain8();});
+$("s8n").addEventListener("input",chain8);
+$("s8d").addEventListener("input",chain8);
+$("s8In").value="ATGCTATGGABBBBB";calc8();
+
+})();
+</script>
+</body>
+</html>
