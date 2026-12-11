@@ -12,6 +12,9 @@ matplotlib for the .py files (`pip install matplotlib`). The .html files just
 open in a browser (Chrome, Edge or Firefox), no installation needed.
 Every lab from 04 on has its own README with the theory, the formulas and my results.
 
+https://gladkykh-bioinf-labs.web.app
+
+
 ## Labs
 
 | Lab | Topic | Short description |
