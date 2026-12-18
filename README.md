@@ -29,6 +29,7 @@ https://gladkykh-bioinf-labs.web.app
 | 09 | Motif scoring | Count, frequency and log-likelihood matrices from a set of motif examples, then scan a whole genome with them |
 | 10 | Markov chains | Transition matrices from two sequences (model + and model -), log₂(p/b) matrix, scan a sequence to find regions like model + |
 | 11 | Transition probabilities | Count transitions, probability matrix, stochastic machines (2, 3, 4 states), Markov chain after n steps, absorbing state B |
+| 12 | Markov generator | Turn the transition matrix into a generator (random numbers 1-10 pick the next state), compare INPUT and OUT, convert measured values into states with f(n) and D(i) |
 
 ## Folder
 
@@ -76,6 +77,9 @@ bioinformatics-activity/
 ├── lab11-transition-probabilities/
 │   ├── markov_states.py             counts, P as fractions, stochastic check, Markov chain, absorbing state
 │   └── transition-probability-lab.html   step-by-step counting, diagrams, random machines, chain charts
+├── lab12-markov-generator/
+│   ├── markov_generator.py          N and P, 1-10 regions, generator run, INPUT vs OUT, values to states
+│   └── markov-generator-lab.html    step-by-step generator, lines 1-10, converter S -> S', formula D(i)
 └── genomes/
     ├── GCF_000907355.1_ViralProj202889_genomic.fna.gz   Ageratum yellow vein China virus (2,739 nt)
     └── NC_005816.fasta                                  Yersinia pestis plasmid pPCP1 (9,609 nt)
@@ -145,6 +149,16 @@ python markov_states.py --seq ATGCTATGGABBBBB --steps 40
 ```
 Board S₁ = ATTCGAATCCATTAG and S₂ = ATGCTATGGABBBBB (B is an absorbing state).
 Or double-click `transition-probability-lab.html`.
+
+**Lab 12: Markov generator**
+```
+cd lab12-markov-generator
+python markov_generator.py
+python markov_generator.py --random 30
+```
+S = ABBDCADBCA, start A, numbers 7 6 5 2 1 3 5 4 6 4 9 2 1 4 5 → OUT = ADCABBBCADBDBBCA.
+Values 23 45 61 72 54 68 79 29 36 31 → S′ = ABCDCDDAAA = 1234344111.
+Or double-click `markov-generator-lab.html`.
 
 ## Getting more genomes
 
